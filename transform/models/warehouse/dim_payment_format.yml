@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: dim_payment_format
+    description: "One row per payment format (7 rows)."
+    columns:
+      - name: payment_format_key
+        description: "Payment method, e.g. ACH, Wire, Cash."
+        data_tests:
+          - not_null
+          - unique
+      - name: is_cash
+        description: "True for cash payments."
+        data_tests:
+          - not_null
+      - name: is_crypto
+        description: "True for cryptocurrency payments (Bitcoin)."
+        data_tests:
+          - not_null

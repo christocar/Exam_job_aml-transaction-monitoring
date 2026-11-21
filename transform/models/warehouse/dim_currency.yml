@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: dim_currency
+    description: "One row per currency found in paid or received amounts (15 rows)."
+    columns:
+      - name: currency_key
+        description: "Currency name as in the source, e.g. US Dollar."
+        data_tests:
+          - not_null
+          - unique
+      - name: is_crypto
+        description: "True for cryptocurrencies (Bitcoin)."
+        data_tests:
+          - not_null
