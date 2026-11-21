@@ -1,0 +1,108 @@
+// Star schema – AML Transaction Monitoring
+// Warehouse layer built by dbt in BigQuery dataset aml_warehouse.
+// Source: staging models stg_transactions, stg_accounts, stg_patterns.
+
+// ---------- FACT ----------
+
+Table fct_transactions {
+  transaction_id string [pk, note: 'Deterministic surrogate key from stg_transactions']
+  transaction_at datetime [note: 'No time zone in source']
+  date_key date [note: 'FK to dim_date']
+  transaction_hour int64 [note: '0-23, used for time-of-day patterns']
+  from_account_key string [note: 'FK to dim_accounts (sender role)']
+  to_account_key string [note: 'FK to dim_accounts (receiver role)']
+  payment_format_key string [note: 'FK to dim_payment_format']
+  paid_currency_key string [note: 'FK to dim_currency']
+  received_currency_key string [note: 'FK to dim_currency']
+  amount_paid numeric [note: 'In paid currency. Not converted: no FX rates in source']
+  amount_received numeric [note: 'In received currency']
+  is_self_transfer bool [note: 'Sender and receiver are the same account']
+  is_cross_currency bool [note: 'Paid and received currency differ']
+  is_exact_duplicate bool [note: 'Flagged, not removed (decision 009)']
+  is_laundering bool [note: 'Source label. Used only for evaluation, never as input to rules']
+
+  Note: 'Grain: one row per transaction (5,078,345 rows)'
+}
+
+// ---------- DIMENSIONS ----------
+
+Table dim_accounts {
+  account_key string [pk, note: 'bank_id|account_id (decision 010)']
+  account_id string [note: 'Unique only within a bank']
+  bank_id string [note: 'FK to dim_banks']
+  entity_id string [note: 'Account holder. One entity can own several accounts']
+  entity_name string [note: 'PII: pseudonymize before exposing (NFR3)']
+  entity_type string [note: 'Corporation, Partnership, Sole Proprietorship, ...']
+
+  Note: 'Grain: one row per account (518,581 rows). Role-playing: sender and receiver'
+}
+
+Table dim_banks {
+  bank_id string [pk, note: 'Normalized without leading zeros']
+  bank_name string
+
+  Note: 'Grain: one row per bank'
+}
+
+Table dim_date {
+  date_key date [pk]
+  year int64
+  month int64
+  day_of_month int64
+  day_of_week int64 [note: '1 = Sunday ... 7 = Saturday (BigQuery convention)']
+  day_name string
+  is_weekend bool
+
+  Note: 'Grain: one row per calendar day in the data period'
+}
+
+Table dim_currency {
+  currency_key string [pk, note: 'Currency name as in source, e.g. US Dollar']
+  is_crypto bool [note: 'True for Bitcoin']
+
+  Note: 'Grain: one row per currency (15 rows)'
+}
+
+Table dim_payment_format {
+  payment_format_key string [pk, note: 'e.g. ACH, Wire, Cash']
+  is_cash bool
+  is_crypto bool
+
+  Note: 'Grain: one row per payment format (7 rows)'
+}
+
+// ---------- GROUND TRUTH ----------
+
+Table dim_laundering_attempts {
+  attempt_id int64 [pk]
+  pattern_type string [note: 'FAN-OUT, FAN-IN, CYCLE, ...']
+  pattern_detail string
+  transaction_count int64
+  first_transaction_at datetime
+  last_transaction_at datetime
+
+  Note: 'Grain: one row per known laundering attempt (370 rows). Evaluation only'
+}
+
+Table brg_pattern_transactions {
+  attempt_id int64 [note: 'FK to dim_laundering_attempts']
+  transaction_id string [note: 'FK to fct_transactions']
+
+  Indexes {
+    (attempt_id, transaction_id) [pk]
+  }
+
+  Note: 'Bridge: links each attempt to its transactions (3,209 rows)'
+}
+
+// ---------- RELATIONSHIPS ----------
+
+Ref: fct_transactions.date_key > dim_date.date_key
+Ref: fct_transactions.from_account_key > dim_accounts.account_key
+Ref: fct_transactions.to_account_key > dim_accounts.account_key
+Ref: fct_transactions.payment_format_key > dim_payment_format.payment_format_key
+Ref: fct_transactions.paid_currency_key > dim_currency.currency_key
+Ref: fct_transactions.received_currency_key > dim_currency.currency_key
+Ref: dim_accounts.bank_id > dim_banks.bank_id
+Ref: brg_pattern_transactions.attempt_id > dim_laundering_attempts.attempt_id
+Ref: brg_pattern_transactions.transaction_id > fct_transactions.transaction_id
