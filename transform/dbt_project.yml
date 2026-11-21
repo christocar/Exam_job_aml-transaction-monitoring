@@ -15,8 +15,8 @@ models:
     staging:
       +schema: staging
       +materialized: view
-    intermediate:
-      +schema: intermediate
+    warehouse:
+      +schema: warehouse
       +materialized: table
     marts:
       +schema: marts
