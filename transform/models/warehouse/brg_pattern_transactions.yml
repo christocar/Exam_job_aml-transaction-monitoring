@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: brg_pattern_transactions
+    description: >
+      Bridge between known laundering attempts and their transactions (3,209 rows).
+      Ground truth for evaluating detection rules.
+    columns:
+      - name: pattern_transaction_key
+        description: "Unique key: attempt_id|transaction_id."
+        data_tests:
+          - not_null
+          - unique
+      - name: attempt_id
+        description: "Laundering attempt. Joins to dim_laundering_attempts."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_laundering_attempts')
+                field: attempt_id
+      - name: transaction_id
+        description: "Transaction in the attempt. Joins to fct_transactions."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_transactions')
+                field: transaction_id
+                
