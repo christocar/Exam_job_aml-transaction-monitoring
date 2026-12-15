@@ -12,6 +12,9 @@ clean-targets:
 
 models:
   aml_transaction_monitoring:
+    +persist_docs:
+      relation: true
+      columns: true
     staging:
       +schema: staging
       +materialized: view

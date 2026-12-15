@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "Calendar with one row per day from the first to the last transaction date."
+    columns:
+      - name: date_key
+        description: "Calendar date."
+        data_tests:
+          - not_null
+          - unique
+      - name: year
+        data_tests:
+          - not_null
+      - name: month
+        data_tests:
+          - not_null
+      - name: day_of_month
+        data_tests:
+          - not_null
+      - name: day_of_week
+        description: "1 = Sunday ... 7 = Saturday (BigQuery convention)."
+        data_tests:
+          - not_null
+      - name: day_name
+        description: "English day name, e.g. Monday."
+        data_tests:
+          - not_null
+      - name: is_weekend
+        description: "True for Saturday and Sunday."
+        data_tests:
+          - not_null
+          

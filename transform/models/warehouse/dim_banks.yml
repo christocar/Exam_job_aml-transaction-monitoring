@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: dim_banks
+    description: "One row per bank. Built from the accounts source."
+    columns:
+      - name: bank_id
+        description: "ID of the bank, normalized without leading zeros. Must map to exactly one bank name."
+        data_tests:
+          - not_null
+          - unique
+      - name: bank_name
+        description: "Name of the bank, e.g. 'Germany Bank #908'."
+        data_tests:
+          - not_null
+          
