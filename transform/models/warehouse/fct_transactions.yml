@@ -1,0 +1,93 @@
+version: 2
+
+models:
+  - name: fct_transactions
+    description: >
+      One row per transaction (5,078,345 rows). Center of the star schema.
+      Partitioned by date_key and clustered by sender and receiver account.
+    columns:
+      - name: transaction_id
+        description: "Deterministic surrogate key from stg_transactions (decision 009)."
+        data_tests:
+          - not_null
+          - unique
+      - name: transaction_at
+        description: "Date and time of the transaction. No time zone in source."
+        data_tests:
+          - not_null
+      - name: date_key
+        description: "Transaction date. Joins to dim_date."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: transaction_hour
+        description: "Hour of day, 0-23. Used for time-of-day patterns."
+        data_tests:
+          - not_null
+      - name: from_account_key
+        description: "Sending account. Joins to dim_accounts (sender role)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_key
+      - name: to_account_key
+        description: "Receiving account. Joins to dim_accounts (receiver role)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_key
+      - name: payment_format_key
+        description: "Payment method. Joins to dim_payment_format."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_payment_format')
+                field: payment_format_key
+      - name: paid_currency_key
+        description: "Currency of the paid amount. Joins to dim_currency."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: received_currency_key
+        description: "Currency of the received amount. Joins to dim_currency."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: amount_paid
+        description: "Amount paid, in the paid currency. Not converted: no FX rates in source."
+        data_tests:
+          - not_null
+      - name: amount_received
+        description: "Amount received, in the received currency."
+        data_tests:
+          - not_null
+      - name: is_self_transfer
+        description: "True if sender and receiver are the same account."
+        data_tests:
+          - not_null
+      - name: is_cross_currency
+        description: "True if paid and received currency differ."
+        data_tests:
+          - not_null
+      - name: is_exact_duplicate
+        description: "Flagged exact duplicate, not removed (decision 009)."
+        data_tests:
+          - not_null
+      - name: is_laundering
+        description: "Source label. Used only for evaluation, never as input to detection rules."
+        data_tests:
+          - not_null

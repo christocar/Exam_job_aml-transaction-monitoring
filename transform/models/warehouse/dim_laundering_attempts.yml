@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: dim_laundering_attempts
+    description: >
+      One row per known laundering attempt (370 rows in HI-Small). Ground truth
+      for evaluating detection rules. Never used as input to the rules.
+    columns:
+      - name: attempt_id
+        description: "Sequential ID of the laundering attempt."
+        data_tests:
+          - not_null
+          - unique
+      - name: pattern_type
+        description: "Laundering pattern of the attempt, as labelled by the IBM data generator."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - FAN-OUT
+                  - FAN-IN
+                  - CYCLE
+                  - GATHER-SCATTER
+                  - SCATTER-GATHER
+                  - STACK
+                  - RANDOM
+                  - BIPARTITE
+      - name: pattern_detail
+        description: "Extra detail from the source block header, e.g. 'Max 16-degree Fan-Out'."
+      - name: transaction_count
+        description: "Number of transactions in the attempt."
+        data_tests:
+          - not_null
+      - name: first_transaction_at
+        description: "Time of the first transaction in the attempt."
+        data_tests:
+          - not_null
+      - name: last_transaction_at
+        description: "Time of the last transaction in the attempt."
+        data_tests:
+          - not_null
+          
