@@ -103,7 +103,6 @@ This log records key technical decisions, why they were made, and their conseque
 - No secrets in the repo.
 - CI/CD and orchestration will use a dedicated service account, set up later with Terraform.
 
-
 ---
 
 ## 008 – dbt Core v1.12 instead of dbt v2
@@ -118,8 +117,6 @@ This log records key technical decisions, why they were made, and their conseque
 - Mature, well-documented tooling with broad community knowledge and integrations (e.g. Dagster), which reduces risk within the project timeline.
 - Fully open source (Apache 2.0).
 - The project is written without deprecation warnings so it can be upgraded to dbt v2 later. The upgrade is listed as a possible extension.
-
-
 
 ---
 
@@ -138,8 +135,6 @@ This log records key technical decisions, why they were made, and their conseque
 - Every transaction can be referenced by a stable ID across rebuilds, which alerts and investigations require.
 - Downstream models can choose to exclude flagged duplicates explicitly and visibly.
 - Uniqueness is verified with a dbt `unique` test.
-
-
 
 ---
 
@@ -161,3 +156,14 @@ This log records key technical decisions, why they were made, and their conseque
 - Accounts are never mixed up with another bank's account that has the same number, which could otherwise flag the wrong account holder.
 - A bank ID that is not numeric becomes NULL and is caught by the `not_null` test.
 - `transaction_id` values changed once, since the hash is computed on the normalized columns. They remain deterministic across rebuilds.
+
+---
+
+## 011 – Fact table clustered, not partitioned, with row count reconciliation
+
+**Date:** 2026-12-15
+
+**Context:** `fct_transactions` was first built partitioned by `date_key`. The build reported success and all 22 column tests passed, but the table contained 0 rows. The BigQuery sandbox expires partitions 60 days after their partition date, and all source transactions are from September 2022, so every partition expired immediately. The column tests passed because tests that look for failing rows cannot fail on an empty table.
+
+**Decision:**
+- Do not partition `fct_transactions`. Cluster it by `from_account_key` and
