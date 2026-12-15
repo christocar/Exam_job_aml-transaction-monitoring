@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: dim_accounts
+    description: >
+      One row per account (bank + account number). Role-playing dimension:
+      fct_transactions references it as both sender and receiver.
+    columns:
+      - name: account_key
+        description: "Unique account key: bank_id|account_id (decision 010)."
+        data_tests:
+          - not_null
+          - unique
+      - name: account_id
+        description: "Account number. Unique only within a bank."
+        data_tests:
+          - not_null
+      - name: bank_id
+        description: "Bank holding the account. Joins to dim_banks."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_banks')
+                field: bank_id
+      - name: entity_id
+        description: "Account holder. One entity can own several accounts."
+        data_tests:
+          - not_null
+      - name: entity_name
+        description: "Account holder name. Treated as personal data: pseudonymize before exposing (NFR3)."
+        data_tests:
+          - not_null
+      - name: entity_type
+        description: "Type of account holder, e.g. Corporation, Partnership."
+        data_tests:
+          - not_null
