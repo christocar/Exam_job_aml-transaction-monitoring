@@ -203,3 +203,59 @@ This log records key technical decisions, why they were made, and their conseque
 - Fan-out precision is limited by very high-degree accounts (up to 14,230 receivers), likely large businesses.
 - Cycle recall is limited by the 2–3 hop scope, while the source contains cycles of up to 10 hops.
 - Thresholds can be changed in one place, which allows a sensitivity analysis with other values.
+---
+
+## 013 – Risk levels and priority from measured hit rates per rule combination
+
+**Date:** 2026-12-16
+
+**Context:** The first risk level was rule-based: High when two or more rules agreed, otherwise Medium. With only two levels the work list could not be ordered in a useful way, and it was not known whether two rules really meant a higher hit rate.
+
+**Decision:**
+- The laundering labels are read in one model only, `ground_truth_accounts`. Only evaluation models use it, never the detection rules.
+- `rule_combination_evaluation` measures precision and lift for each combination of rules that flagged an account.
+- The risk level comes from that precision: **High** at 50 % or more, **Medium** at 5 % or more, otherwise **Low**. The limits are dbt variables (`risk_high_min_hit_rate`, `risk_medium_min_hit_rate`).
+- `mart_account_risk` gets the combination, its precision as `expected_hit_rate`, the risk level and a `priority_rank`: highest expected hit rate first, then the strongest signal (most counterparties, shortest cycle).
+
+**Consequences:**
+- Results (base rate of laundering accounts: 1.2 %):
+
+| Combination | Accounts | Laundering | Precision | Lift | Level |
+|---|---|---|---|---|---|
+| Fan-out + fan-in | 35 | 31 | 88.6 % | 72.3 | High |
+| Fan-out + cycle | 10 | 7 | 70.0 % | 57.1 | High |
+| Fan-in | 1,927 | 188 | 9.8 % | 8.0 | Medium |
+| Cycle | 5,278 | 508 | 9.6 % | 7.9 | Medium |
+| Fan-in + cycle | 951 | 81 | 8.5 % | 6.9 | Medium |
+| Fan-out | 5,211 | 130 | 2.5 % | 2.0 | Low |
+
+- Accounts that both spread and collect money (the gather-scatter and scatter-gather patterns) are by far the strongest signal. Fan-in + cycle, which was High under the old rule, hits less often than fan-in alone, so the old levels partly gave the wrong signal.
+- The hit rates are measured on the same data they are applied to (in-sample), and the High groups are small (35 and 10 accounts), so their exact values are uncertain. A bank would calibrate on historical investigations and check the result on new data.
+- The dashboard reads only the finished hit rates and levels, never the labels.
+---
+
+## 014 – Threshold sensitivity analysis: keep today's thresholds
+
+**Date:** 2026-12-16
+
+**Context:** The rules catch 23–51 % of their own known patterns (decision 012). The question was whether lower or other thresholds would catch more laundering at an acceptable cost in false alerts.
+
+**Decision:**
+- `rule_threshold_sensitivity` measures precision and pattern recall for every threshold: 3–25 counterparties for fan-out and fan-in, 1 to `cycle_max_days` days for cycles. The pattern accounts were moved to `ground_truth_pattern_accounts`, so the analysis and `rule_evaluation` use the same ground truth.
+- The singular test `assert_threshold_sensitivity_matches_rules` checks that the rows at today's thresholds give exactly the same result as the rules.
+- Today's thresholds are kept: 10 counterparties and 7 days.
+
+**Consequences:**
+- The cost of catching more, measured as extra accounts to review per extra laundering account found:
+
+| Change | Extra accounts | Extra laundering accounts | Cost per extra case |
+|---|---|---|---|
+| Cycle: 5 → 7 days | +848 | +98 | 1 in 9 |
+| Fan-in: 10 → 7 counterparties | +2,483 | +148 | 1 in 17 |
+| Fan-out: 10 → 7 counterparties | +10,680 | +167 | 1 in 64 |
+
+- **Fan-in:** 10 is a clear knee. Above it precision stays at 10–12 % while pattern recall falls from 51 % to 3 % at 20. Below it the workload grows fast.
+- **Fan-out:** no threshold makes the rule useful on its own. At 25 counterparties precision reaches 30 % but recall is 2 %. The rule is valuable in combination with other rules (decision 013).
+- **Cycle:** a test run with 14 days raised pattern recall from 22.9 % to 24.7 % (about 5 of 271 pattern accounts) for 477 more flagged accounts, and the curve is flat after 11 days, since the data covers only 18 days. 7 days is kept because the gain is small and because thresholds are set from normal behaviour, not from the labels (decision 012). Choosing the best value on the labels would overfit the rule to this dataset.
+- The 14-day run also created a combination with a single account (all three rules, precision 100 %). A minimum group size before a combination can count as High would make the risk levels more robust.
+- Catching more laundering is better done with combinations of rules, time windows for how fast money moves, and longer cycles in a graph database than by lowering thresholds.

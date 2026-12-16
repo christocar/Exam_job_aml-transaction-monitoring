@@ -63,9 +63,31 @@ models:
                 values: [1, 2, 3]
                 quote: false
       - name: risk_level
-        description: "High when two or more rules agree, otherwise Medium."
+        description: >
+          High, Medium or Low: the risk level of the account's rule combination
+          in rule_combination_evaluation.
         data_tests:
           - not_null
           - accepted_values:
               arguments:
-                values: ["High", "Medium"]
+                values: ["High", "Medium", "Low"]
+      - name: rule_combination
+        description: "Triggered rules joined with '+'. Joins to rule_combination_evaluation."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('rule_combination_evaluation')
+                field: rule_combination
+      - name: expected_hit_rate
+        description: >
+          Measured share of accounts with the same rule combination that were involved
+          in laundering (0-1). Measured in-sample (decision 013).
+        data_tests:
+          - not_null
+      - name: priority_rank
+        description: "Position in the work list. 1 is reviewed first."
+        data_tests:
+          - not_null
+          - unique
+          

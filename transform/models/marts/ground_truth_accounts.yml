@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: ground_truth_accounts
+    description: >
+      One row per account that sent or received at least one transaction labelled
+      as laundering. The only model that reads the laundering labels. Used only by
+      evaluation models, never by detection rules.
+    columns:
+      - name: account_key
+        description: "Account involved in laundering. Joins to dim_accounts."
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_key
+                

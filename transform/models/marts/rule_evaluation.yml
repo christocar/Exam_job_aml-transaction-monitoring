@@ -3,8 +3,8 @@ version: 2
 models:
   - name: rule_evaluation
     description: >
-      One row per detection rule. Account-level evaluation against the ground truth.
-      The only model that uses the laundering labels.
+      One row per detection rule. Account-level evaluation against the ground truth
+      (ground_truth_accounts and the laundering attempts).
     columns:
       - name: rule_name
         description: "Detection rule."

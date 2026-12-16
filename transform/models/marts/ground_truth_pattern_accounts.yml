@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: ground_truth_pattern_accounts
+    description: >
+      One row per detection rule and account that took part in a laundering attempt
+      of the pattern the rule is meant to find. Ground truth for pattern recall. Used
+      only by evaluation models, never by detection rules.
+    columns:
+      - name: rule_name
+        description: "Detection rule the pattern belongs to."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["FAN-OUT", "FAN-IN", "CYCLE"]
+      - name: account_key
+        description: "Account in a laundering attempt of that pattern. Joins to dim_accounts."
+        data_tests:
+          - not_null
+          

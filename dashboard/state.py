@@ -97,5 +97,6 @@ def sidebar_filters(risk: pd.DataFrame, c: dict, lang: str) -> pd.DataFrame:
         filtered = filtered[filtered["entity_type"].isin(entity_types)]
     if bank_search:
         filtered = filtered[filtered["bank_name"].str.contains(bank_search, case=False, na=False)]
-    return filtered.sort_values(["risk_score", "account_ref"], ascending=[False, True])
+    # priority_rank comes from dbt: highest expected hit rate first, then the strongest signal.
+    return filtered.sort_values("priority_rank")
     

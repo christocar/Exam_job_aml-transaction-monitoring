@@ -2,8 +2,12 @@
     mart_account_risk
     Grain: one row per account flagged by at least one detection rule.
     Combines the rules into one risk view for the dashboard.
-    risk_score = number of rules triggered (1-3). risk_level is High
-    when two or more independent rules agree, otherwise Medium.
+    risk_score = number of rules triggered (1-3).
+    expected_hit_rate is the measured precision of the account's rule
+    combination, and risk_level is the level of that combination. Both
+    come from rule_combination_evaluation (decision 013). priority_rank orders the
+    work list: highest expected hit rate first, then the strongest signal
+    (most counterparties, shortest cycle). Rank 1 is reviewed first.
     Personal data is pseudonymized: the holder name is dropped, holder
     and account get salted SHA-256 references, and the account number
     is masked. The salt is read from the DBT_PSEUDONYM_SALT environment
@@ -69,8 +73,36 @@ scored as (
         *,
         cast(is_fan_out as int64)
             + cast(is_fan_in as int64)
-            + cast(is_cycle as int64)       as risk_score
+            + cast(is_cycle as int64)       as risk_score,
+        -- Same key as in rule_combination_evaluation
+        array_to_string(
+            [
+                if(is_fan_out, 'FAN-OUT', null),
+                if(is_fan_in, 'FAN-IN', null),
+                if(is_cycle, 'CYCLE', null)
+            ],
+            '+'
+        )                                   as rule_combination
     from combined
+
+),
+
+prioritized as (
+
+    select
+        s.*,
+        e.precision                         as expected_hit_rate,
+        e.risk_level,
+        row_number() over (
+            order by
+                e.precision desc,
+                s.risk_score desc,
+                coalesce(s.fan_out_receivers, 0) + coalesce(s.fan_in_senders, 0) desc,
+                coalesce(s.shortest_cycle_length, 99) asc,
+                s.account_key
+        )                                   as priority_rank
+    from scored as s
+    inner join {{ ref('rule_combination_evaluation') }} as e using (rule_combination)
 
 )
 
@@ -88,6 +120,9 @@ select
     fan_in_senders,
     shortest_cycle_length,
     risk_score,
-    case when risk_score >= 2 then 'High' else 'Medium' end                                  as risk_level
+    risk_level,
+    rule_combination,
+    expected_hit_rate,
+    priority_rank
 
-from scored
+from prioritized

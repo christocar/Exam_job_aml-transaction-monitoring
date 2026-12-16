@@ -18,6 +18,10 @@ vars:
   fan_in_min_counterparties: 10
   # Maximum number of days from the first to the last hop of a cycle.
   cycle_max_days: 7
+  # Risk levels from the measured hit rate of the account's rule combination
+  # (rule_combination_evaluation). High: at least half are laundering.
+  risk_high_min_hit_rate: 0.5
+  risk_medium_min_hit_rate: 0.05
 
 models:
   aml_transaction_monitoring:

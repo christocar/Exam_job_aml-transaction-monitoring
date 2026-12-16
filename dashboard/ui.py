@@ -18,8 +18,17 @@ GREEN = "#1B7F3B"
 DATA_GREY = "#5F6B66"
 # Muted status colours for risk levels (background, text). They match the
 # red and orange status colours in .streamlit/config.toml and meet WCAG AA.
-RISK_STYLE = {"High": ("#FCE8E6", "#912018"), "Medium": ("#FDF0DF", "#93370D")}
-RISK_BADGE = {"High": ("red", ":material/warning:"), "Medium": ("orange", ":material/info:")}
+# Low is neutral grey: it is still flagged, but can wait.
+RISK_STYLE = {
+    "High": ("#FCE8E6", "#912018"),
+    "Medium": ("#FDF0DF", "#93370D"),
+    "Low": ("#EEF0EF", "#3F4643"),
+}
+RISK_BADGE = {
+    "High": ("red", ":material/warning:"),
+    "Medium": ("orange", ":material/info:"),
+    "Low": ("gray", ":material/arrow_downward:"),
+}
 
 # Horizontal padding of the page. The header band uses the same value as
 # a negative margin, so that it reaches the edges of the main area.

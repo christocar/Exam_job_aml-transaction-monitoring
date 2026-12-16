@@ -31,7 +31,7 @@ def _query(sql: str, params: list | None = None) -> pd.DataFrame:
 
 @st.cache_data(ttl=CACHE_SECONDS)
 def load_account_risk() -> pd.DataFrame:
-    """All flagged accounts with risk score and rule flags."""
+    """All flagged accounts with risk level, priority and rule flags."""
     sql = f"""
         select
             account_key,
@@ -47,8 +47,12 @@ def load_account_risk() -> pd.DataFrame:
             fan_in_senders,
             shortest_cycle_length,
             risk_score,
-            risk_level
+            risk_level,
+            rule_combination,
+            expected_hit_rate,
+            priority_rank
         from `{MARTS}.mart_account_risk`
+        order by priority_rank
     """
     return _query(sql)
 
@@ -65,6 +69,22 @@ def load_rule_evaluation() -> pd.DataFrame:
             lift
         from `{MARTS}.rule_evaluation`
         order by lift desc
+    """
+    return _query(sql)
+
+
+@st.cache_data(ttl=CACHE_SECONDS)
+def load_rule_combinations() -> pd.DataFrame:
+    """Precision and lift per combination of rules, best first."""
+    sql = f"""
+        select
+            rule_combination,
+            flagged_accounts,
+            precision,
+            lift,
+            risk_level
+        from `{MARTS}.rule_combination_evaluation`
+        order by precision desc
     """
     return _query(sql)
 

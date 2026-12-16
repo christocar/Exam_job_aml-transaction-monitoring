@@ -6,50 +6,20 @@
     - pattern recall: share of the rule's own pattern accounts that were flagged
     - lift: precision divided by the base rate of laundering accounts
     An account counts as involved in laundering if it sent or received
-    at least one transaction labelled as laundering. This is the only
-    model that uses the ground truth.
+    at least one transaction labelled as laundering (ground_truth_accounts).
+    The pattern recall uses ground_truth_pattern_accounts.
 #}
 
-with fct as (
+with laundering_accounts as (
 
-    select * from {{ ref('fct_transactions') }}
-
-),
-
-laundering_accounts as (
-
-    select from_account_key as account_key from fct where is_laundering
-    union distinct
-    select to_account_key from fct where is_laundering
-
-),
-
-pattern_transactions as (
-
-    select
-        a.pattern_type,
-        t.from_account_key,
-        t.to_account_key
-    from {{ ref('brg_pattern_transactions') }} as b
-    inner join fct as t using (transaction_id)
-    inner join {{ ref('dim_laundering_attempts') }} as a using (attempt_id)
+    select account_key from {{ ref('ground_truth_accounts') }}
 
 ),
 
 -- The accounts each rule is meant to find
 pattern_accounts as (
 
-    select 'FAN-OUT' as rule_name, from_account_key as account_key
-    from pattern_transactions where pattern_type = 'FAN-OUT'
-    union distinct
-    select 'FAN-IN', to_account_key
-    from pattern_transactions where pattern_type = 'FAN-IN'
-    union distinct
-    select 'CYCLE', from_account_key
-    from pattern_transactions where pattern_type = 'CYCLE'
-    union distinct
-    select 'CYCLE', to_account_key
-    from pattern_transactions where pattern_type = 'CYCLE'
+    select rule_name, account_key from {{ ref('ground_truth_pattern_accounts') }}
 
 ),
 
