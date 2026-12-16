@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: rule_evaluation
+    description: >
+      One row per detection rule. Account-level evaluation against the ground truth.
+      The only model that uses the laundering labels.
+    columns:
+      - name: rule_name
+        description: "Detection rule."
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: ["FAN-OUT", "FAN-IN", "CYCLE"]
+      - name: flagged_accounts
+        description: "Number of accounts flagged by the rule."
+        data_tests:
+          - not_null
+      - name: flagged_laundering_accounts
+        description: "Flagged accounts that sent or received at least one laundering transaction."
+        data_tests:
+          - not_null
+      - name: precision
+        description: "flagged_laundering_accounts / flagged_accounts."
+        data_tests:
+          - not_null
+      - name: pattern_accounts
+        description: "Accounts in the ground truth for the rule's own pattern."
+        data_tests:
+          - not_null
+      - name: pattern_accounts_flagged
+        description: "Pattern accounts that the rule flagged."
+        data_tests:
+          - not_null
+      - name: pattern_recall
+        description: "pattern_accounts_flagged / pattern_accounts."
+        data_tests:
+          - not_null
+      - name: base_rate
+        description: "Share of all accounts involved in laundering. What random flagging would achieve as precision."
+      - name: lift
+        description: "precision / base_rate. How many times better than random the rule is."
+        
