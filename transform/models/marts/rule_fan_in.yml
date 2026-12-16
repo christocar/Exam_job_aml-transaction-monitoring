@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: rule_fan_in
+    description: >
+      Accounts flagged by the fan-in rule: they received money from at least
+      var('fan_in_min_counterparties') different senders in the data period.
+    columns:
+      - name: account_key
+        description: "Flagged receiving account. Joins to dim_accounts."
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_key
+      - name: rule_name
+        description: "Name of the rule that raised the flag."
+        data_tests:
+          - not_null
+      - name: counterparty_count
+        description: "Number of different senders the account received money from."
+        data_tests:
+          - not_null
+      - name: transaction_count
+        description: "Number of incoming transactions counted by the rule."
+        data_tests:
+          - not_null
+      - name: first_transaction_at
+        description: "First incoming transaction counted by the rule."
+        data_tests:
+          - not_null
+      - name: last_transaction_at
+        description: "Last incoming transaction counted by the rule."
+        data_tests:
+          - not_null
+          

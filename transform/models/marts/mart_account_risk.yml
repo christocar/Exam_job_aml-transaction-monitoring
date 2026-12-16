@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: mart_account_risk
+    description: >
+      One row per account flagged by at least one detection rule. Pseudonymized
+      risk view for the dashboard (FR8, FR9, NFR3). Contains no holder names.
+    columns:
+      - name: account_key
+        description: "Internal account key, used only for joins. Not shown in the dashboard."
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_key
+      - name: account_ref
+        description: "Pseudonymized account reference (salted SHA-256). Shown in the dashboard."
+        data_tests:
+          - not_null
+          - unique
+      - name: holder_ref
+        description: "Pseudonymized account holder reference (salted SHA-256). Several accounts can share one holder."
+        data_tests:
+          - not_null
+      - name: account_id_masked
+        description: "Account number with all but the last four characters masked."
+        data_tests:
+          - not_null
+      - name: entity_type
+        description: "Type of account holder, e.g. Corporation, Partnership."
+        data_tests:
+          - not_null
+      - name: bank_name
+        description: "Bank holding the account."
+        data_tests:
+          - not_null
+      - name: is_fan_out
+        description: "True if flagged by the fan-out rule."
+        data_tests:
+          - not_null
+      - name: is_fan_in
+        description: "True if flagged by the fan-in rule."
+        data_tests:
+          - not_null
+      - name: is_cycle
+        description: "True if flagged by the cycle rule."
+        data_tests:
+          - not_null
+      - name: fan_out_receivers
+        description: "Different receivers, if flagged by fan-out."
+      - name: fan_in_senders
+        description: "Different senders, if flagged by fan-in."
+      - name: shortest_cycle_length
+        description: "Shortest cycle length, if flagged by the cycle rule."
+      - name: risk_score
+        description: "Number of rules triggered (1-3)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3]
+                quote: false
+      - name: risk_level
+        description: "High when two or more rules agree, otherwise Medium."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["High", "Medium"]

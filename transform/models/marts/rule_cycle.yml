@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: rule_cycle
+    description: >
+      Accounts that are part of at least one 2- or 3-hop cycle completed within
+      var('cycle_max_days') days. Cycles longer than 3 hops are out of scope.
+    columns:
+      - name: account_key
+        description: "Flagged account. Joins to dim_accounts."
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_key
+      - name: rule_name
+        description: "Name of the rule that raised the flag."
+        data_tests:
+          - not_null
+      - name: shortest_cycle_length
+        description: "Number of hops in the shortest cycle the account is part of (2 or 3)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [2, 3]
+                quote: false
+      - name: cycle_path_count
+        description: "Number of cycle paths the account appears in. One cycle is counted once per starting point."
+        data_tests:
+          - not_null
+      - name: first_transaction_at
+        description: "Start of the earliest cycle the account is part of."
+        data_tests:
+          - not_null
+      - name: last_transaction_at
+        description: "End of the latest cycle the account is part of."
+        data_tests:
+          - not_null
+          

@@ -166,4 +166,40 @@ This log records key technical decisions, why they were made, and their conseque
 **Context:** `fct_transactions` was first built partitioned by `date_key`. The build reported success and all 22 column tests passed, but the table contained 0 rows. The BigQuery sandbox expires partitions 60 days after their partition date, and all source transactions are from September 2022, so every partition expired immediately. The column tests passed because tests that look for failing rows cannot fail on an empty table.
 
 **Decision:**
-- Do not partition `fct_transactions`. Cluster it by `from_account_key` and
+- Do not partition `fct_transactions`. Cluster it by `from_account_key` and `to_account_key` instead, since detection rules search per account rather than per day.
+- Add a singular dbt test (`assert_fct_transactions_row_count_matches_staging`) that fails if the fact table and `stg_transactions` have different row counts.
+
+**Consequences:**
+- The fact table contains all 5,078,345 transactions, verified by the reconciliation test.
+- Clustering still reduces the data read by per-account detection queries.
+- An empty or incomplete fact table now fails the build instead of passing silently.
+- Partitioning can be added if the project moves to a billing-enabled project without partition expiration.
+
+---
+
+## 012 – Rule-based detection with thresholds set from normal behaviour
+
+**Date:** 2026-12-16
+
+**Context:** The project detects three laundering patterns (FR5): fan-out, fan-in and cycles. Each rule needs a threshold that balances detection against false alerts. Choosing thresholds from the ground truth would overfit the rules to the labels.
+
+**Decision:**
+- **Fan-out:** flag accounts that sent money to at least 10 different receivers in the data period. Normal senders: median 1, 99th percentile 11.
+- **Fan-in:** flag accounts that received money from at least 10 different senders. Normal receivers: median 2, 99th percentile 9.
+- **Cycle:** flag accounts in a 2- or 3-hop cycle completed within 7 days. Transactions between the same two accounts are collapsed into one edge to keep the self-joins affordable.
+- Thresholds are dbt variables in `dbt_project.yml`, set at about the 99th percentile of normal accounts, not from the labels.
+- Self-transfers and flagged exact duplicates are excluded from all rules.
+- Rules are evaluated at account level in `rule_evaluation`, the only model that uses the laundering labels.
+
+**Consequences:**
+- Results (base rate of laundering accounts: 1.2 %):
+
+| Rule | Flagged accounts | Precision | Pattern recall | Lift |
+|---|---|---|---|---|
+| Fan-in | 2,913 | 10.3 % | 51 % (20 of 39) | 8.4 |
+| Cycle | 6,239 | 9.6 % | 23 % (62 of 271) | 7.8 |
+| Fan-out | 5,256 | 3.2 % | 49 % (21 of 43) | 2.6 |
+
+- Fan-out precision is limited by very high-degree accounts (up to 14,230 receivers), likely large businesses.
+- Cycle recall is limited by the 2–3 hop scope, while the source contains cycles of up to 10 hops.
+- Thresholds can be changed in one place, which allows a sensitivity analysis with other values.
