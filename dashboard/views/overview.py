@@ -7,7 +7,9 @@ import formatting as fmt
 import ui
 
 
-def render(c: dict, lang: str, risk: pd.DataFrame, evaluation: pd.DataFrame) -> None:
+def render(
+    c: dict, lang: str, risk: pd.DataFrame, evaluation: pd.DataFrame, combinations: pd.DataFrame
+) -> None:
     """Draw the overview. Uses all flagged accounts, not the sidebar filters."""
     with st.expander(c["levels_expander"]):
         st.markdown(c["levels_text"])
@@ -21,10 +23,11 @@ def render(c: dict, lang: str, risk: pd.DataFrame, evaluation: pd.DataFrame) -> 
             st.markdown(f"**{c['why_suspicious']}** {explanation['why']}")
 
     st.subheader(c["status_header"])
-    col1, col2, col3 = st.columns(3)
-    col1.metric(c["metric_flagged"], fmt.fmt_int(len(risk), lang), border=True)
-    col2.metric(c["metric_high"], fmt.fmt_int(int((risk["risk_level"] == "High").sum()), lang), border=True)
-    col3.metric(c["metric_medium"], fmt.fmt_int(int((risk["risk_level"] == "Medium").sum()), lang), border=True)
+    counts = risk["risk_level"].value_counts()
+    labels = [c["metric_flagged"], c["metric_high"], c["metric_medium"], c["metric_low"]]
+    values = [len(risk), counts.get("High", 0), counts.get("Medium", 0), counts.get("Low", 0)]
+    for column, label, value in zip(st.columns(4), labels, values):
+        column.metric(label, fmt.fmt_int(int(value), lang), border=True)
 
     st.subheader(c["per_rule_header"])
     per_rule = pd.DataFrame(
@@ -46,3 +49,17 @@ def render(c: dict, lang: str, risk: pd.DataFrame, evaluation: pd.DataFrame) -> 
     ]
     eval_display = pd.DataFrame(dict(zip(c["eval_cols"], eval_values)))
     st.dataframe(eval_display, hide_index=True, width="stretch")
+
+    st.subheader(c["combo_header"])
+    st.caption(c["combo_caption"])
+    levels = fmt.RISK_LEVEL_LABELS[lang]
+    combo_values = [
+        combinations["rule_combination"].map(lambda value: fmt.combination_label(value, lang)),
+        combinations["flagged_accounts"].map(lambda v: fmt.fmt_int(v, lang)),
+        combinations["precision"].map(lambda v: fmt.fmt_per_hundred(v, lang)),
+        combinations["lift"].map(lambda v: fmt.fmt_times(v, lang)),
+        combinations["risk_level"].map(levels),
+    ]
+    combo_display = pd.DataFrame(dict(zip(c["combo_cols"], combo_values)))
+    st.dataframe(combo_display, hide_index=True, width="stretch")
+    

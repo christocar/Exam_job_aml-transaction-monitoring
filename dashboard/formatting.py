@@ -23,8 +23,8 @@ RULES = {
 }
 
 RISK_LEVEL_LABELS = {
-    "sv": {"High": "Hög", "Medium": "Medel"},
-    "en": {"High": "High", "Medium": "Medium"},
+    "sv": {"High": "Hög", "Medium": "Medel", "Low": "Låg"},
+    "en": {"High": "High", "Medium": "Medium", "Low": "Low"},
 }
 
 # Swedish names for the account holder types in the source data. Types
@@ -258,3 +258,9 @@ def account_option_label(row, lang: str = "sv") -> str:
         row["account_ref"],
     ]
     return " · ".join(parts)
+
+
+def combination_label(rule_combination: str, lang: str = "sv") -> str:
+    """Plain-language label for a rule combination such as 'FAN-OUT+FAN-IN'."""
+    return " + ".join(rule_label_by_name(name, lang) for name in rule_combination.split("+"))
+    

@@ -166,9 +166,11 @@ SV = {
     "cta_button": "Gå till översikten",
     # ---------- Overview ----------
     "levels_expander": "Hur läser jag risknivåerna?",
-    "levels_text": "**Hög risk** betyder att två av reglerna slår till samtidigt. Sådana konton är "
-    "nästan dubbelt så ofta inblandade i penningtvätt och bör granskas först.\n\n"
-    "**Medelrisk** betyder att en regel slår till.\n\n"
+    "levels_text": "Risknivån bygger på hur ofta konton med **samma kombination av regler** faktiskt "
+    "var inblandade i penningtvätt i datan.\n\n"
+    "**Hög:** minst 50 av 100 var inblandade. Granska först.\n\n"
+    "**Medel:** 5–50 av 100.\n\n"
+    "**Låg:** färre än 5 av 100. Flaggat, men kan vänta.\n\n"
     "En flaggning är en signal att granska kontot, inte ett bevis på brott.",
     "looking_for": "Vad letar vi efter?",
     "why_suspicious": "Varför är det misstänkt?",
@@ -176,6 +178,11 @@ SV = {
     "metric_flagged": "Flaggade konton",
     "metric_high": "Hög risk, granska först",
     "metric_medium": "Medelrisk",
+    "metric_low": "Låg risk",
+    "combo_header": "Vilka kombinationer träffar bäst?",
+    "combo_caption": "Konton som flaggas av flera regler samtidigt. Risknivån för ett konto följer "
+    "av hur ofta dess kombination var penningtvätt. Små grupper ger osäkrare siffror.",
+    "combo_cols": ["Kombination", "Flaggade konton", "Inblandade i penningtvätt", "Bättre än att gissa", "Risknivå"],
     "per_rule_header": "Varför flaggas konton?",
     "col_reason": "Anledning",
     "col_accounts": "Antal konton",
@@ -185,10 +192,15 @@ SV = {
     "eval_cols": ["Anledning", "Flaggade konton", "Inblandade i penningtvätt",
                   "Hittar av de kända fallen", "Bättre än att gissa"],
     # ---------- Flagged accounts ----------
-    "accounts_summary": ["Konton i urvalet", "Hög risk", "Medelrisk"],
-    "accounts_hint": "Hög risk visas först. Klicka på en kolumnrubrik för att sortera och på en rad för att granska kontot.",
+    "accounts_summary": ["Konton i urvalet", "Troliga fall", "Hög risk", "Medelrisk", "Låg risk"],
+    "accounts_expected_help": "Summan av träffsäkerheten för kontona i urvalet: ungefär så många av dem "
+    "kan väntas vara inblandade i penningtvätt.",
+    "accounts_hint": "Kontona visas i prioritetsordning: högst förväntad träffsäkerhet först. "
+    "Klicka på en kolumnrubrik för att sortera och på en rad för att granska kontot.",
     "accounts_cols": {
+        "priority": "Prioritet",
         "risk_level": "Risknivå",
+        "hit_rate": "Träffsäkerhet",
         "account": "Konto",
         "reasons": "Anledningar",
         "receivers": "Mottagare",
@@ -199,6 +211,8 @@ SV = {
         "account_number": "Kontonummer",
     },
     "accounts_help": {
+        "priority": "Plats i arbetslistan. 1 granskas först.",
+        "hit_rate": "Hur ofta konton med samma kombination av regler var inblandade i penningtvätt.",
         "receivers": "Antal olika konton som kontot har skickat pengar till. Vanligt: 1.",
         "senders": "Antal olika konton som kontot har tagit emot pengar från. Vanligt: 2.",
         "cycle": "Antal steg innan pengarna kom tillbaka till kontot. Färre steg är en tydligare kedja.",
@@ -208,7 +222,8 @@ SV = {
     # ---------- Account detail ----------
     "no_match": "Inga konton matchar filtren.",
     "select_account": "Välj konto",
-    "select_account_help": "Skriv för att söka på risknivå, typ, bank eller anledning. Hög risk visas först.",
+    "select_account_help": "Skriv för att söka på risknivå, typ, bank eller anledning. Listan är i prioritetsordning.",
+    "detail_hit_rate": "{n} av 100 liknande konton var inblandade",
     "type_pills_label": "Typ av kontoinnehavare",
     "type_pills_help": "Välj en eller flera typer. Inget val visar alla. Samma filter som i sidopanelen.",
     "detail_metrics": ["Risknivå", "Bank", "Typ", "Innehavare"],
@@ -274,13 +289,14 @@ SV = {
         (
             "percent",
             "De flesta flaggade är inte penningtvätt",
-            ("Ungefär 3–12 av 100 flaggade konton är inblandade. Eftersom bara 1 av 80 konton är "
-            "inblandat totalt är det ändå 3–10 gånger bättre än att välja på måfå."),
+            ("Totalt är ungefär 7 av 100 flaggade konton inblandade. Eftersom bara 1 av 80 konton är "
+            "inblandat i hela datan är det ändå ungefär 6 gånger bättre än att välja på måfå."),
         ),
         (
             "priority_high",
             "Börja med Hög risk",
-            "Där slår två regler till samtidigt, och träffsäkerheten är nästan dubbelt så hög.",
+            ("Hög risk är de få konton där kombinationen av regler träffade i minst hälften av fallen, "
+            "till exempel konton som både sprider och samlar in pengar."),
         ),
         (
             "storefront",
@@ -468,9 +484,11 @@ EN = {
     "cta_button": "Go to the overview",
     # ---------- Overview ----------
     "levels_expander": "How do I read the risk levels?",
-    "levels_text": "**High risk** means that two of the rules are triggered at the same time. Such accounts "
-    "are almost twice as often involved in money laundering and should be reviewed first.\n\n"
-    "**Medium risk** means that one rule is triggered.\n\n"
+    "levels_text": "The risk level is based on how often accounts with **the same combination of rules** "
+    "were actually involved in money laundering in the data.\n\n"
+    "**High:** at least 50 in 100 were involved. Review first.\n\n"
+    "**Medium:** 5–50 in 100.\n\n"
+    "**Low:** fewer than 5 in 100. Flagged, but can wait.\n\n"
     "A flag is a signal to review the account, not proof of a crime.",
     "looking_for": "What are we looking for?",
     "why_suspicious": "Why is it suspicious?",
@@ -478,6 +496,11 @@ EN = {
     "metric_flagged": "Flagged accounts",
     "metric_high": "High risk, review first",
     "metric_medium": "Medium risk",
+    "metric_low": "Low risk",
+    "combo_header": "Which combinations hit best?",
+    "combo_caption": "Accounts flagged by several rules at once. An account's risk level follows from "
+    "how often its combination was laundering. Small groups give less certain figures.",
+    "combo_cols": ["Combination", "Flagged accounts", "Involved in laundering", "Better than guessing", "Risk level"],
     "per_rule_header": "Why are accounts flagged?",
     "col_reason": "Reason",
     "col_accounts": "Number of accounts",
@@ -487,10 +510,15 @@ EN = {
     "eval_cols": ["Reason", "Flagged accounts", "Involved in laundering",
                   "Finds of the known cases", "Better than guessing"],
     # ---------- Flagged accounts ----------
-    "accounts_summary": ["Accounts in selection", "High risk", "Medium risk"],
-    "accounts_hint": "High risk is shown first. Click a column header to sort and a row to review the account.",
+    "accounts_summary": ["Accounts in selection", "Likely cases", "High risk", "Medium risk", "Low risk"],
+    "accounts_expected_help": "The sum of the hit rates of the accounts in the selection: about this many "
+    "of them can be expected to be involved in money laundering.",
+    "accounts_hint": "Accounts are shown in priority order: highest expected hit rate first. "
+    "Click a column header to sort and a row to review the account.",
     "accounts_cols": {
+        "priority": "Priority",
         "risk_level": "Risk level",
+        "hit_rate": "Hit rate",
         "account": "Account",
         "reasons": "Reasons",
         "receivers": "Receivers",
@@ -501,6 +529,8 @@ EN = {
         "account_number": "Account number",
     },
     "accounts_help": {
+        "priority": "Position in the work list. 1 is reviewed first.",
+        "hit_rate": "How often accounts with the same combination of rules were involved in laundering.",
         "receivers": "Number of different accounts this account has sent money to. Typical: 1.",
         "senders": "Number of different accounts this account has received money from. Typical: 2.",
         "cycle": "Number of steps before the money came back to the account. Fewer steps is a clearer chain.",
@@ -510,7 +540,8 @@ EN = {
     # ---------- Account detail ----------
     "no_match": "No accounts match the filters.",
     "select_account": "Choose an account",
-    "select_account_help": "Type to search by risk level, type, bank or reason. High risk is shown first.",
+    "select_account_help": "Type to search by risk level, type, bank or reason. The list is in priority order.",
+    "detail_hit_rate": "{n} in 100 similar accounts were involved",
     "type_pills_label": "Type of account holder",
     "type_pills_help": "Choose one or more types. No choice shows all. Same filter as in the sidebar.",
     "detail_metrics": ["Risk level", "Bank", "Type", "Holder"],
@@ -576,13 +607,14 @@ EN = {
         (
             "percent",
             "Most flagged accounts are not laundering",
-            ("About 3–12 in 100 flagged accounts are involved. Since only 1 in 80 accounts is involved "
-            "overall, that is still 3–10 times better than picking at random."),
+            ("Overall, about 7 in 100 flagged accounts are involved. Since only 1 in 80 accounts is involved "
+            "in the whole dataset, that is still about 6 times better than picking at random."),
         ),
         (
             "priority_high",
             "Start with High risk",
-            "There, two rules are triggered at once, and the hit rate is almost twice as high.",
+            ("High risk is the few accounts whose combination of rules hit in at least half of the cases, "
+            "for example accounts that both spread and collect money."),
         ),
         (
             "storefront",

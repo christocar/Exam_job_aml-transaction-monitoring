@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: rule_combination_evaluation
+    description: >
+      One row per combination of detection rules (for example FAN-IN+CYCLE).
+      Precision and lift per combination, measured against ground_truth_accounts.
+      Used as the expected hit rate and risk level in mart_account_risk. Measured in-sample
+      (decision 013).
+    columns:
+      - name: rule_combination
+        description: "Triggered rules joined with '+', in the order FAN-OUT, FAN-IN, CYCLE."
+        data_tests:
+          - not_null
+          - unique
+      - name: is_fan_out
+        description: "True if the combination includes the fan-out rule."
+      - name: is_fan_in
+        description: "True if the combination includes the fan-in rule."
+      - name: is_cycle
+        description: "True if the combination includes the cycle rule."
+      - name: rule_count
+        description: "Number of rules in the combination (1-3)."
+        data_tests:
+          - not_null
+      - name: flagged_accounts
+        description: "Accounts flagged by exactly this combination of rules."
+        data_tests:
+          - not_null
+      - name: flagged_laundering_accounts
+        description: "Of those, accounts involved in laundering."
+        data_tests:
+          - not_null
+      - name: precision
+        description: "Share of the accounts involved in laundering (0-1)."
+        data_tests:
+          - not_null
+      - name: lift
+        description: "Precision divided by the base rate of laundering accounts."
+      - name: risk_level
+        description: >
+          High, Medium or Low, from precision and the thresholds
+          var('risk_high_min_hit_rate') and var('risk_medium_min_hit_rate').
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["High", "Medium", "Low"]
+                

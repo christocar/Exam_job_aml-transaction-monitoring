@@ -18,21 +18,27 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
     levels = fmt.RISK_LEVEL_LABELS[lang]
     ui.type_pills(c, lang, entity_types)
 
-    for column, label, value in zip(
-        st.columns(3),
-        c["accounts_summary"],
-        [
-            len(filtered),
-            int((filtered["risk_level"] == "High").sum()),
-            int((filtered["risk_level"] == "Medium").sum()),
-        ],
-    ):
-        column.metric(label, fmt.fmt_int(value, lang), border=True)
+    counts = filtered["risk_level"].value_counts()
+    expected_cases = filtered["expected_hit_rate"].sum()
+    summary_values = [
+        len(filtered),
+        round(expected_cases),
+        counts.get("High", 0),
+        counts.get("Medium", 0),
+        counts.get("Low", 0),
+    ]
+    for index, (column, label, value) in enumerate(zip(st.columns(5), c["accounts_summary"], summary_values)):
+        # The second metric is an estimate, so it gets an explanation.
+        help_text = c["accounts_expected_help"] if index == 1 else None
+        column.metric(label, fmt.fmt_int(int(value), lang), help=help_text, border=True)
 
     cols = c["accounts_cols"]
     accounts_display = pd.DataFrame(
         {
+            cols["priority"]: filtered["priority_rank"],
             cols["risk_level"]: filtered["risk_level"].map(levels),
+            # Shown as a percentage, 0-100, so that the column sorts as a number.
+            cols["hit_rate"]: (filtered["expected_hit_rate"] * 100).round(0),
             cols["account"]: filtered["account_ref"],
             cols["reasons"]: filtered.apply(lambda row: fmt.rule_labels(row, lang), axis=1)
             if len(filtered) else [],
@@ -69,6 +75,10 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
         on_select=partial(state.open_selected_account, table_key),
         selection_mode="single-row",
         column_config={
+            cols["priority"]: st.column_config.NumberColumn(cols["priority"], help=c["accounts_help"]["priority"]),
+            cols["hit_rate"]: st.column_config.NumberColumn(
+                cols["hit_rate"], help=c["accounts_help"]["hit_rate"], format="%d %%",
+            ),
             cols["reasons"]: st.column_config.ListColumn(cols["reasons"], width="large"),
             cols["receivers"]: st.column_config.ProgressColumn(
                 cols["receivers"], help=c["accounts_help"]["receivers"],
