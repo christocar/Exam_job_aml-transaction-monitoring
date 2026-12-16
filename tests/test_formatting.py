@@ -122,7 +122,9 @@ def test_account_option_label_contains_every_searchable_part():
 
 
 def test_summarize_flag_amounts_returns_none_without_transactions():
-    empty = pd.DataFrame(columns=["currency", "transaction_count", "amount", "first_at", "last_at"])
+    empty = pd.DataFrame(
+        columns=["currency", "transaction_count", "amount", "median_amount", "largest_amount", "first_at", "last_at"]
+    )
     assert fmt.summarize_flag_amounts(empty) is None
 
 
@@ -132,6 +134,8 @@ def test_summarize_flag_amounts_never_adds_currencies_together():
             "currency": ["Euro", "US Dollar"],
             "transaction_count": [4, 21],
             "amount": [99000.5, 2080000.4],
+            "median_amount": [900.0, 1018.0],
+            "largest_amount": [60000.0, 1615849280.83],
             "first_at": pd.to_datetime(["2022-09-03 10:00", "2022-09-01 08:00"]),
             "last_at": pd.to_datetime(["2022-09-04 10:00", "2022-09-05 09:00"]),
         }
@@ -140,8 +144,26 @@ def test_summarize_flag_amounts_never_adds_currencies_together():
     assert summary["transaction_count"] == 25
     assert summary["main_currency"] == "US Dollar"
     assert summary["main_amount"] == pytest.approx(2080000.4)
+    assert summary["main_median"] == pytest.approx(1018.0)
+    assert summary["main_largest"] == pytest.approx(1615849280.83)
     assert summary["other_amounts"] == [("Euro", pytest.approx(99000.5))]
     assert summary["days"] == 5
+
+
+# ---------- Threshold slider ----------
+
+
+def test_threshold_change_counts_accounts_per_extra_case():
+    current = {"flagged_accounts": 2913, "flagged_laundering_accounts": 300}
+    lower = {"flagged_accounts": 5396, "flagged_laundering_accounts": 448}
+    change = fmt.threshold_change(current, lower)
+    assert change == {"extra_accounts": 2483, "extra_cases": 148, "accounts_per_case": 17}
+
+
+def test_threshold_change_without_new_cases_has_no_cost_per_case():
+    current = {"flagged_accounts": 100, "flagged_laundering_accounts": 10}
+    same = {"flagged_accounts": 120, "flagged_laundering_accounts": 10}
+    assert fmt.threshold_change(current, same)["accounts_per_case"] is None
 
 
 # ---------- Consistency with dbt ----------

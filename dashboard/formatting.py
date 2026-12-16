@@ -216,10 +216,12 @@ def summarize_flag_amounts(per_currency) -> dict | None:
     """Summarize the transactions behind a flag.
 
     ``per_currency`` has one row per currency with the columns currency,
-    transaction_count, amount, first_at and last_at. Each transaction has
-    one currency, so the counts add up to the number of distinct
-    transactions. Amounts in different currencies are never added together;
-    the main currency is the one with the largest amount.
+    transaction_count, amount, median_amount, largest_amount, first_at and
+    last_at. Each transaction has one currency, so the counts add up to the
+    number of distinct transactions. Amounts in different currencies are
+    never added together; the main currency is the one with the largest
+    amount. The median is the typical transaction, which a few huge
+    transfers cannot distort the way they distort the sum.
     Returns None when there are no transactions.
     """
     if len(per_currency) == 0:
@@ -232,6 +234,8 @@ def summarize_flag_amounts(per_currency) -> dict | None:
         "transaction_count": int(ordered["transaction_count"].sum()),
         "main_currency": main["currency"],
         "main_amount": float(main["amount"]),
+        "main_median": float(main["median_amount"]),
+        "main_largest": float(main["largest_amount"]),
         "other_amounts": [(row["currency"], float(row["amount"])) for _, row in ordered.iloc[1:].iterrows()],
         "first_date": first_at.date(),
         "last_date": last_at.date(),
@@ -263,4 +267,23 @@ def account_option_label(row, lang: str = "sv") -> str:
 def combination_label(rule_combination: str, lang: str = "sv") -> str:
     """Plain-language label for a rule combination such as 'FAN-OUT+FAN-IN'."""
     return " + ".join(rule_label_by_name(name, lang) for name in rule_combination.split("+"))
+    
+
+
+def threshold_change(current, selected) -> dict:
+    """Compare a chosen threshold with today's threshold for one rule.
+
+    ``current`` and ``selected`` are rows of rule_threshold_sensitivity.
+    ``accounts_per_case`` is how many extra accounts must be reviewed per
+    extra laundering account found (or saved per case missed). It is None
+    when the number of laundering accounts does not change.
+    """
+    extra_accounts = int(selected["flagged_accounts"]) - int(current["flagged_accounts"])
+    extra_cases = int(selected["flagged_laundering_accounts"]) - int(current["flagged_laundering_accounts"])
+    accounts_per_case = round(abs(extra_accounts / extra_cases)) if extra_cases else None
+    return {
+        "extra_accounts": extra_accounts,
+        "extra_cases": extra_cases,
+        "accounts_per_case": accounts_per_case,
+    }
     

@@ -31,7 +31,7 @@ SV = {
     "page_title": "Transaktionsövervakning",
     "title": "Transaktionsövervakning",
     "caption": "Konton med misstänkt penningtvätt. Syntetisk data (IBM AML, HI-Small). "
-    "Kontoinnehavare är pseudonymiserade och kontonummer är maskade.",
+    "Kontoinnehavare är pseudonymiserade och kontonummer är maskerade.",
     "views": {
         "start": "Start",
         "overview": "Översikt",
@@ -60,8 +60,8 @@ SV = {
         ),
         (
             "352 mdkr",
-            "Kriminella ekonomin i Sverige per år",
-            "Källa: Ekobrottsmyndigheten, via Polisen. Cirka 185 miljarder kronor är brottsvinster.",
+            "Kriminell ekonomi i Sverige per år",
+            "Källa: Polisen. Cirka 185 miljarder kronor är brottsvinster.",
         ),
         (
             "< 2 %",
@@ -72,7 +72,7 @@ SV = {
     "scale_expander": "Mer om siffrorna",
     "start_scale": [
         (
-            "**Globalt** bedömer FN:s kontor mot narkotika och brott (UNODC) att 2–5 % av världens BNP "
+            "**Globalt** bedömer FN:s kontor för bekämpning av narkotika och kriminalitet (UNODC) att 2–5 % av världens BNP "
             "tvättas varje år, motsvarande 800–2 000 miljarder US-dollar. Mindre än 1 % av de "
             "olagliga flödena beslagtas."
         ),
@@ -101,7 +101,7 @@ SV = {
         ("account_balance", "Banker", "Måste enligt lag övervaka och rapportera. Brister ger höga sanktionsavgifter."),
         ("credit_card", "Kort- och betalföretag", "Snabba betalningar gör det lätt att flytta pengar många gånger."),
         ("storefront", "Företag", "Används som täckmantel, till exempel genom falska fakturor."),
-        ("person", "Privatpersoner", "Lockas att låna ut sitt konto som penningmula och kan själva bli misstänkta."),
+        ("person", "Privatpersoner", "Lockas att låna ut sitt konto som så kallade penningmålvakter och begår då själva ett brott."),
         ("public", "Samhället", "Förlorar skatteintäkter, och brottsvinster finansierar ny brottslighet."),
     ],
     "why_header": "Därför behövs verktyg som det här",
@@ -133,8 +133,8 @@ SV = {
         (
             "schema",
             "Bankens dataformat",
-            ("Mappa bankens format, till exempel ISO 20022-meddelanden, till staging-lagret. Lägg till "
-            "växelkurser och kunduppgifter (KYC) samt fler datakvalitetstester."),
+            ("Översätt bankens format, till exempel ISO 20022-meddelanden, till verktygets datamodell. Lägg till "
+            "växelkurser, uppgifter från kundkännedomen (KYC) och fler kontroller av datakvaliteten."),
         ),
         (
             "tune",
@@ -151,8 +151,8 @@ SV = {
         (
             "settings",
             "Drift och övervakning",
-            ("Schemalagda körningar med larm vid fel (Dagster), betald BigQuery utan sandlådans "
-            "60-dagarsgräns och infrastruktur som kod (Terraform)."),
+            ("Schemalagda körningar med larm vid fel (Dagster), betald BigQuery utan gratisversionens "
+            "gräns på 60 dagar och infrastruktur som kod (Terraform)."),
         ),
         (
             "assignment",
@@ -180,17 +180,33 @@ SV = {
     "metric_medium": "Medelrisk",
     "metric_low": "Låg risk",
     "combo_header": "Vilka kombinationer träffar bäst?",
-    "combo_caption": "Konton som flaggas av flera regler samtidigt. Risknivån för ett konto följer "
-    "av hur ofta dess kombination var penningtvätt. Små grupper ger osäkrare siffror.",
+    "combo_caption": "Varje konto räknas en gång, efter vilken kombination av regler som slog till. "
+    "Risknivån följer av hur ofta kombinationen var penningtvätt. Som jämförelse är ungefär 1 av 80 "
+    "konton i hela datan inblandat. Små grupper ger osäkrare siffror.",
     "combo_cols": ["Kombination", "Flaggade konton", "Inblandade i penningtvätt", "Bättre än att gissa", "Risknivå"],
-    "per_rule_header": "Varför flaggas konton?",
-    "col_reason": "Anledning",
-    "col_accounts": "Antal konton",
-    "eval_header": "Hur ofta har reglerna rätt?",
-    "eval_caption": "Utvärderat mot kända fall av penningtvätt i datan. "
-    "Ungefär 1 av 80 konton är inblandat i penningtvätt.",
-    "eval_cols": ["Anledning", "Flaggade konton", "Inblandade i penningtvätt",
-                  "Hittar av de kända fallen", "Bättre än att gissa"],
+    "slider_header": "Hur bra är varje regel?",
+    "slider_intro": "Reglaget står på dagens tröskel och visar hur många konton regeln flaggar, hur ofta "
+    "de är penningtvätt och hur stor del av de kända fallen den hittar. Flytta det för att se vad en "
+    "annan tröskel skulle ge: en lägre tröskel hittar fler fall men ger också fler falsklarm. Det är "
+    "den avvägningen varje bank måste göra.",
+    "slider_rule": "Regel",
+    "slider_units": {"FAN-OUT": "motparter", "FAN-IN": "motparter", "CYCLE": "dagar"},
+    "slider_label": {
+        "FAN-OUT": "Minsta antal mottagare",
+        "FAN-IN": "Minsta antal avsändare",
+        "CYCLE": "Längsta tid för en kedja (dagar)",
+    },
+    "slider_current": "I dag: {value} {unit}",
+    "slider_metrics": ["Flaggade konton", "Inblandade i penningtvätt", "Andel kända fall som hittas"],
+    "slider_delta_help": "Skillnaden jämfört med dagens tröskel.",
+    "slider_more": "Du hittar **{cases}** fler fall men måste granska **{accounts}** fler konton, "
+    "ungefär **{per_case}** konton per nytt fall.",
+    "slider_fewer": "Du slipper granska **{accounts}** konton men missar **{cases}** fall, "
+    "ungefär **{per_case}** konton per missat fall.",
+    "slider_same_cases": "Antalet hittade fall ändras inte, men antalet konton att granska ändras med {accounts}.",
+    "slider_is_current": "Det här är dagens tröskel.",
+    "slider_chart_caption": "Träffsäkerhet och andel hittade kända fall, i procent, för varje tröskel.",
+    "slider_chart_series": ["Träffsäkerhet (%)", "Hittade kända fall (%)"],
     # ---------- Flagged accounts ----------
     "accounts_summary": ["Konton i urvalet", "Troliga fall", "Hög risk", "Medelrisk", "Låg risk"],
     "accounts_expected_help": "Summan av träffsäkerheten för kontona i urvalet: ungefär så många av dem "
@@ -231,9 +247,11 @@ SV = {
     "flag_count_help": "Transaktionerna som fick reglerna att slå till, med samma urval som reglerna. "
     "En transaktion räknas en gång även om den ingår i flera regler.",
     "flag_count_by_rule": "Per regel: {parts}.",
-    "flag_amount_label": "Belopp i dessa ({currency})",
-    "flag_amount_help": "Summan av transaktionerna bakom flaggningen, i den valuta som har störst belopp. "
-    "Olika valutor räknas aldrig ihop, eftersom datan saknar växelkurser.",
+    "flag_amount_label": "Typiskt belopp ({currency})",
+    "flag_amount_help": "Medianen: hälften av transaktionerna bakom flaggningen är på högst "
+    "{median} {currency}. Totalt {total} {currency}, och den största enskilda transaktionen är på "
+    "{largest}. Summan domineras ofta av ett fåtal mycket stora transaktioner, därför visas "
+    "medianen. Olika valutor räknas aldrig ihop, eftersom datan saknar växelkurser.",
     "flag_amount_other": "Övriga valutor: {others}.",
     "flag_period_label": "Period",
     "flag_period_value": "{days} dagar",
@@ -243,8 +261,20 @@ SV = {
     "reason_what": "Vad hände",
     "reason_normal": "Vad är normalt",
     "reason_why": "Varför är det misstänkt",
+    "network_header": "Så rör sig pengarna",
+    "network_intro": "**Siffran på en pil är antal transaktioner.** Kontot står i mitten, konton som "
+    "skickar pengar till det står till vänster och konton som tar emot står till höger.",
+    "network_legend": "**Röda pilar** är transaktionerna bakom flaggningen. För kedjor visas även "
+    "länkarna mellan de andra kontona, så att man ser hur pengarna går runt. Grå pilar är övriga "
+    "transaktioner.",
+    "network_more": {
+        "out": "+{n} fler mottagare · {transactions} transaktioner",
+        "in": "+{n} fler avsändare · {transactions} transaktioner",
+    },
+    "network_hidden": "För att bilden ska gå att läsa visas högst åtta motparter per sida: flaggade "
+    "först, sedan flest transaktioner och därefter störst belopp. Resten är samlade i de streckade rutorna.",
     "transactions_header": "Kontots transaktioner",
-    "transactions_caption": "{n} transaktioner. Motparternas kontonummer är maskade.",
+    "transactions_caption": "{n} transaktioner. Motparternas kontonummer är maskerade.",
     "transaction_cols": {
         "transaction_at": "Tidpunkt",
         "direction": "Riktning",
@@ -275,7 +305,7 @@ SV = {
         ("Konton inblandade i penningtvätt", "cirka 1 av 80"),
     ],
     "entity_header": "Typer av kontoinnehavare",
-    "entity_cols": ["Typ i datan", "Svensk motsvarighet", "Förklaring"],
+    "entity_cols": ["Typ i datan", "Närmaste svenska motsvarighet", "Förklaring"],
     "entity_types": [
         ("Corporation", "Aktiebolag", "Företag med eget juridiskt ansvar."),
         ("Partnership", "Handelsbolag", "Företag som ägs av två eller flera delägare."),
@@ -379,7 +409,7 @@ EN = {
         (
             "SEK 352 bn",
             "Criminal economy in Sweden per year",
-            "Source: Swedish Economic Crime Authority, via the Swedish Police. About SEK 185 billion is criminal profit.",
+            "Source: Swedish Police. About SEK 185 billion is criminal profit.",
         ),
         (
             "< 2 %",
@@ -451,8 +481,8 @@ EN = {
         (
             "schema",
             "The bank's data format",
-            ("Map the bank's format, for example ISO 20022 messages, to the staging layer. Add exchange "
-            "rates and customer data (KYC) as well as more data quality tests."),
+            ("Translate the bank's format, for example ISO 20022 messages, into the tool's data model. Add exchange "
+            "rates, customer due diligence data (KYC) and more data quality checks."),
         ),
         (
             "tune",
@@ -469,7 +499,7 @@ EN = {
         (
             "settings",
             "Operations and monitoring",
-            ("Scheduled runs with alerts on failure (Dagster), paid BigQuery without the sandbox "
+            ("Scheduled runs with alerts on failure (Dagster), paid BigQuery without the free version's "
             "60-day limit and infrastructure as code (Terraform)."),
         ),
         (
@@ -498,17 +528,33 @@ EN = {
     "metric_medium": "Medium risk",
     "metric_low": "Low risk",
     "combo_header": "Which combinations hit best?",
-    "combo_caption": "Accounts flagged by several rules at once. An account's risk level follows from "
-    "how often its combination was laundering. Small groups give less certain figures.",
+    "combo_caption": "Each account is counted once, by the combination of rules that was triggered. "
+    "The risk level follows from how often the combination was laundering. For comparison, about 1 in "
+    "80 accounts in the whole dataset is involved. Small groups give less certain figures.",
     "combo_cols": ["Combination", "Flagged accounts", "Involved in laundering", "Better than guessing", "Risk level"],
-    "per_rule_header": "Why are accounts flagged?",
-    "col_reason": "Reason",
-    "col_accounts": "Number of accounts",
-    "eval_header": "How often are the rules right?",
-    "eval_caption": "Evaluated against known cases of money laundering in the data. "
-    "About 1 in 80 accounts is involved in money laundering.",
-    "eval_cols": ["Reason", "Flagged accounts", "Involved in laundering",
-                  "Finds of the known cases", "Better than guessing"],
+    "slider_header": "How good is each rule?",
+    "slider_intro": "The slider starts at today's threshold and shows how many accounts the rule flags, "
+    "how often they are laundering and how many of the known cases it finds. Move it to see what another "
+    "threshold would give: a lower threshold finds more cases but also gives more false alarms. That is "
+    "the trade-off every bank has to make.",
+    "slider_rule": "Rule",
+    "slider_units": {"FAN-OUT": "counterparties", "FAN-IN": "counterparties", "CYCLE": "days"},
+    "slider_label": {
+        "FAN-OUT": "Minimum number of receivers",
+        "FAN-IN": "Minimum number of senders",
+        "CYCLE": "Longest time for a chain (days)",
+    },
+    "slider_current": "Today: {value} {unit}",
+    "slider_metrics": ["Flagged accounts", "Involved in laundering", "Finds of the known cases"],
+    "slider_delta_help": "The difference compared with today's threshold.",
+    "slider_more": "You find **{cases}** more cases but must review **{accounts}** more accounts, "
+    "about **{per_case}** accounts per new case.",
+    "slider_fewer": "You avoid reviewing **{accounts}** accounts but miss **{cases}** cases, "
+    "about **{per_case}** accounts per missed case.",
+    "slider_same_cases": "The number of cases found does not change, but the accounts to review change by {accounts}.",
+    "slider_is_current": "This is today's threshold.",
+    "slider_chart_caption": "Hit rate and share of known cases found, in percent, for each threshold.",
+    "slider_chart_series": ["Hit rate (%)", "Finds of known cases (%)"],
     # ---------- Flagged accounts ----------
     "accounts_summary": ["Accounts in selection", "Likely cases", "High risk", "Medium risk", "Low risk"],
     "accounts_expected_help": "The sum of the hit rates of the accounts in the selection: about this many "
@@ -549,9 +595,11 @@ EN = {
     "flag_count_help": "The transactions that triggered the rules, with the same selection as the rules. "
     "A transaction is counted once even if it is part of several rules.",
     "flag_count_by_rule": "Per rule: {parts}.",
-    "flag_amount_label": "Amount in these ({currency})",
-    "flag_amount_help": "The sum of the transactions behind the flag, in the currency with the largest amount. "
-    "Different currencies are never added together, since the data has no exchange rates.",
+    "flag_amount_label": "Typical amount ({currency})",
+    "flag_amount_help": "The median: half of the transactions behind the flag are at most "
+    "{median} {currency}. In total {total} {currency}, and the largest single transaction is "
+    "{largest}. The sum is often dominated by a few very large transactions, so the median is "
+    "shown. Different currencies are never added together, since the data has no exchange rates.",
     "flag_amount_other": "Other currencies: {others}.",
     "flag_period_label": "Period",
     "flag_period_value": "{days} days",
@@ -561,6 +609,18 @@ EN = {
     "reason_what": "What happened",
     "reason_normal": "What is normal",
     "reason_why": "Why it is suspicious",
+    "network_header": "How the money moves",
+    "network_intro": "**The number on an arrow is the number of transactions.** The account is in the "
+    "middle, accounts that send money to it are on the left and accounts that receive money are on the right.",
+    "network_legend": "**Red arrows** are the transactions behind the flag. For chains, the links "
+    "between the other accounts are shown too, so you can see how the money goes around. Grey arrows "
+    "are other transactions.",
+    "network_more": {
+        "out": "+{n} more receivers · {transactions} transactions",
+        "in": "+{n} more senders · {transactions} transactions",
+    },
+    "network_hidden": "To keep the picture readable, at most eight counterparties are shown per side: "
+    "flagged first, then most transactions and then the largest amount. The rest are gathered in the dashed boxes.",
     "transactions_header": "The account's transactions",
     "transactions_caption": "{n} transactions. Counterparty account numbers are masked.",
     "transaction_cols": {

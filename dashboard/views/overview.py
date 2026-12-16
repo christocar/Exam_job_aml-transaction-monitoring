@@ -8,9 +8,17 @@ import ui
 
 
 def render(
-    c: dict, lang: str, risk: pd.DataFrame, evaluation: pd.DataFrame, combinations: pd.DataFrame
+    c: dict,
+    lang: str,
+    risk: pd.DataFrame,
+    combinations: pd.DataFrame,
+    sensitivity: pd.DataFrame,
 ) -> None:
-    """Draw the overview. Uses all flagged accounts, not the sidebar filters."""
+    """Draw the overview. Uses all flagged accounts, not the sidebar filters.
+
+    Per-rule figures (flagged accounts, hit rate, known cases found) are shown
+    once, in the threshold slider, which starts at today's thresholds.
+    """
     with st.expander(c["levels_expander"]):
         st.markdown(c["levels_text"])
 
@@ -29,27 +37,6 @@ def render(
     for column, label, value in zip(st.columns(4), labels, values):
         column.metric(label, fmt.fmt_int(int(value), lang), border=True)
 
-    st.subheader(c["per_rule_header"])
-    per_rule = pd.DataFrame(
-        {
-            c["col_reason"]: [rule["label"][lang] for rule in fmt.RULES.values()],
-            c["col_accounts"]: [int(risk[col].sum()) for col in fmt.RULES],
-        }
-    ).set_index(c["col_reason"])
-    st.bar_chart(per_rule, color=ui.DATA_GREY, horizontal=True)
-
-    st.subheader(c["eval_header"])
-    st.caption(c["eval_caption"])
-    eval_values = [
-        evaluation["rule_name"].map(lambda name: fmt.rule_label_by_name(name, lang)),
-        evaluation["flagged_accounts"].map(lambda v: fmt.fmt_int(v, lang)),
-        evaluation["precision"].map(lambda v: fmt.fmt_per_hundred(v, lang)),
-        evaluation["pattern_recall"].map(lambda v: fmt.fmt_per_hundred(v, lang)),
-        evaluation["lift"].map(lambda v: fmt.fmt_times(v, lang)),
-    ]
-    eval_display = pd.DataFrame(dict(zip(c["eval_cols"], eval_values)))
-    st.dataframe(eval_display, hide_index=True, width="stretch")
-
     st.subheader(c["combo_header"])
     st.caption(c["combo_caption"])
     levels = fmt.RISK_LEVEL_LABELS[lang]
@@ -62,4 +49,98 @@ def render(
     ]
     combo_display = pd.DataFrame(dict(zip(c["combo_cols"], combo_values)))
     st.dataframe(combo_display, hide_index=True, width="stretch")
+
+    _threshold_slider(c, lang, sensitivity)
+
+
+def _threshold_slider(c: dict, lang: str, sensitivity: pd.DataFrame) -> None:
+    """Interactive what-if: how a rule's threshold changes workload and hits.
+
+    Reads rule_threshold_sensitivity, which is precomputed in dbt, so moving
+    the slider needs no new BigQuery query.
+    """
+    st.subheader(f":material/tune: {c['slider_header']}", anchor=False, divider="gray")
+    st.markdown(c["slider_intro"])
+
+    rule_names = [rule["rule_name"] for rule in fmt.RULES.values()]
+    rule_name = st.segmented_control(
+        c["slider_rule"],
+        rule_names,
+        format_func=lambda name: fmt.rule_label_by_name(name, lang),
+        default=rule_names[0],
+        key="slider_rule",
+    ) or rule_names[0]
+
+    rows = sensitivity[sensitivity["rule_name"] == rule_name].set_index("threshold")
+    current_threshold = int(rows.index[rows["is_current"]][0])
+    unit = c["slider_units"][rule_name]
+    threshold = st.slider(
+        c["slider_label"][rule_name],
+        min_value=int(rows.index.min()),
+        max_value=int(rows.index.max()),
+        value=current_threshold,
+        key=f"slider_{rule_name}",
+    )
+    st.caption(c["slider_current"].format(value=current_threshold, unit=unit))
+
+    current, selected = rows.loc[current_threshold], rows.loc[threshold]
+    change = fmt.threshold_change(current, selected)
+
+    def delta(value: float, suffix: str = "") -> str | None:
+        if threshold == current_threshold:
+            return None
+        sign = "+" if value > 0 else ""
+        return f"{sign}{fmt.fmt_int(value, lang)}{suffix}"
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric(
+        c["slider_metrics"][0],
+        fmt.fmt_int(selected["flagged_accounts"], lang),
+        delta=delta(change["extra_accounts"]),
+        delta_color="inverse",  # more accounts to review is worse
+        help=c["slider_delta_help"],
+        border=True,
+    )
+    col2.metric(
+        c["slider_metrics"][1],
+        fmt.fmt_per_hundred(selected["precision"], lang),
+        delta=delta(round((selected["precision"] - current["precision"]) * 100), " %-enh." if lang == "sv" else " pp"),
+        help=c["slider_delta_help"],
+        border=True,
+    )
+    col3.metric(
+        c["slider_metrics"][2],
+        fmt.fmt_per_hundred(selected["pattern_recall"], lang),
+        delta=delta(
+            round((selected["pattern_recall"] - current["pattern_recall"]) * 100),
+            " %-enh." if lang == "sv" else " pp",
+        ),
+        help=c["slider_delta_help"],
+        border=True,
+    )
+
+    if threshold == current_threshold:
+        st.info(c["slider_is_current"], icon=":material/check_circle:")
+    elif change["accounts_per_case"] is None:
+        st.info(c["slider_same_cases"].format(accounts=delta(change["extra_accounts"])), icon=":material/info:")
+    else:
+        template = c["slider_more"] if change["extra_cases"] > 0 else c["slider_fewer"]
+        st.info(
+            template.format(
+                cases=fmt.fmt_int(abs(change["extra_cases"]), lang),
+                accounts=fmt.fmt_int(abs(change["extra_accounts"]), lang),
+                per_case=fmt.fmt_int(change["accounts_per_case"], lang),
+            ),
+            icon=":material/balance:",
+        )
+
+    chart = pd.DataFrame(
+        {
+            c["slider_chart_series"][0]: (rows["precision"] * 100).round(1),
+            c["slider_chart_series"][1]: (rows["pattern_recall"] * 100).round(1),
+        },
+        index=rows.index.rename(c["slider_units"][rule_name]),
+    )
+    st.line_chart(chart, color=[ui.DATA_GREY, ui.GREEN])
+    st.caption(c["slider_chart_caption"])
     

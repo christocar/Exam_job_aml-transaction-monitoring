@@ -51,6 +51,15 @@ CSS = f"""
 [data-testid="stMainBlockContainer"] [data-testid="stButtonGroup"] button:not([aria-checked="true"]) {{
   background: #FFFFFF;
 }}
+/* Soft elevation on cards, a little stronger on hover. */
+[data-testid="stMetric"], [class*="st-key-card"] {{
+  box-shadow: 0 1px 2px rgba(16, 24, 20, 0.06), 0 1px 3px rgba(16, 24, 20, 0.08);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}}
+[data-testid="stMetric"]:hover, [class*="st-key-card"]:hover {{
+  box-shadow: 0 4px 12px rgba(16, 24, 20, 0.12);
+  transform: translateY(-1px);
+}}
 /* Captions: slightly darker grey for better contrast. */
 [data-testid="stCaptionContainer"] {{ color: #4F5652; opacity: 1; }}
 /* Selected filter values: light green chips instead of solid green. */

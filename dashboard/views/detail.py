@@ -5,6 +5,7 @@ import streamlit as st
 
 import data
 import formatting as fmt
+import network
 import ui
 
 
@@ -54,6 +55,8 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
             st.markdown(f"**{c['reason_normal']}:** {reason['normal']}")
             st.markdown(f"**{c['reason_why']}:** {reason['why']}")
 
+    _network(c, lang, row)
+
     st.subheader(c["transactions_header"])
     transactions = data.load_account_transactions(row["account_key"])
     transactions["direction"] = transactions["direction"].map(fmt.DIRECTION_LABELS[lang])
@@ -80,7 +83,12 @@ def _flag_metrics(c: dict, lang: str, account_key: str) -> None:
         f"{fmt.rule_label_by_name(name, lang)} {fmt.fmt_int(count, lang)}"
         for name, count in zip(by_rule["rule_name"], by_rule["transaction_count"])
     )
-    amount_help = c["flag_amount_help"]
+    amount_help = c["flag_amount_help"].format(
+        median=fmt.fmt_amount(summary["main_median"], lang),
+        total=fmt.fmt_amount(summary["main_amount"], lang),
+        largest=fmt.fmt_amount(summary["main_largest"], lang),
+        currency=summary["main_currency"],
+    )
     if summary["other_amounts"]:
         others = ", ".join(f"{name} {fmt.fmt_amount(value, lang)}" for name, value in summary["other_amounts"])
         amount_help += "\n\n" + c["flag_amount_other"].format(others=others)
@@ -96,7 +104,7 @@ def _flag_metrics(c: dict, lang: str, account_key: str) -> None:
     )
     col2.metric(
         c["flag_amount_label"].format(currency=summary["main_currency"]),
-        fmt.fmt_amount(summary["main_amount"], lang),
+        fmt.fmt_amount(summary["main_median"], lang),
         help=amount_help,
         border=True,
     )
@@ -107,3 +115,28 @@ def _flag_metrics(c: dict, lang: str, account_key: str) -> None:
         border=True,
     )
     
+
+
+def _network(c: dict, lang: str, row: pd.Series) -> None:
+    """Draw the money flows around the account as a network picture."""
+    edges = data.load_account_network(row["account_key"])
+    if edges.empty:
+        return
+    shown, hidden = network.select_edges(edges)
+    dot = network.network_dot(
+        shown,
+        row["account_ref"],
+        hidden,
+        c["network_more"],
+        format_number=lambda value: fmt.fmt_int(value, lang),
+    )
+
+    st.subheader(f":material/hub: {c['network_header']}", anchor=False)
+    st.markdown(c["network_intro"])
+    with st.container(border=True, key="card_network"):
+        # Natural size: stretching a tall graph to full width makes it huge.
+        st.graphviz_chart(dot, width="content")
+    st.markdown(c["network_legend"])
+    if any(hidden.values()):
+        st.caption(c["network_hidden"])
+        
