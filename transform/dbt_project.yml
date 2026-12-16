@@ -14,6 +14,7 @@ vars:
   # Detection rule thresholds. Chosen from the distribution of normal
   # accounts (about the 99th percentile), not from the ground truth.
   fan_out_min_counterparties: 10
+  fan_in_min_counterparties: 10
 
 models:
   aml_transaction_monitoring:
@@ -29,3 +30,4 @@ models:
     marts:
       +schema: marts
       +materialized: table
+      
