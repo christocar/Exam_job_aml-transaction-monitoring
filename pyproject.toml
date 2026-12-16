@@ -5,11 +5,20 @@ description = "End-to-end data platform for detecting suspicious money-launderin
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "db-dtypes>=1.9.0",
     "dbt-bigquery>=1.12.4",
     "google-cloud-bigquery>=3.47.0",
+    "pandas>=3.1.1",
+    "streamlit>=1.68.0",
 ]
 
 [dependency-groups]
 dev = [
     "ruff>=0.17.7",
 ]
+
+[tool.ruff]
+# Modules in dashboard/ are first-party code. Without this, import sorting
+# depends on whether the gitignored data/ folder exists, which differs
+# between a developer machine and CI.
+src = [".", "dashboard"]
