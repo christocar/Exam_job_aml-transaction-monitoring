@@ -259,6 +259,15 @@ SV = {
     "reason_what": "Vad hände",
     "reason_normal": "Vad är normalt",
     "reason_why": "Varför är det misstänkt",
+    "network_header": "Så rör sig pengarna",
+    "network_intro": "Kontot står i mitten. Konton som skickar pengar till det står till vänster och "
+    "konton som tar emot står till höger. Siffran på pilen är antal transaktioner.",
+    "network_legend": "**Röda pilar** är transaktionerna bakom flaggningen. För kedjor visas även "
+    "länkarna mellan de andra kontona, så att man ser hur pengarna går runt. Grå pilar är övriga "
+    "transaktioner.",
+    "network_more": {"out": "+{n} fler mottagare", "in": "+{n} fler avsändare"},
+    "network_hidden": "För att bilden ska gå att läsa visas högst åtta motparter per sida, med de flaggade "
+    "och de mest använda först. Resten är samlade i de streckade rutorna.",
     "transactions_header": "Kontots transaktioner",
     "transactions_caption": "{n} transaktioner. Motparternas kontonummer är maskerade.",
     "transaction_cols": {
@@ -593,6 +602,15 @@ EN = {
     "reason_what": "What happened",
     "reason_normal": "What is normal",
     "reason_why": "Why it is suspicious",
+    "network_header": "How the money moves",
+    "network_intro": "The account is in the middle. Accounts that send money to it are on the left and "
+    "accounts that receive money are on the right. The number on an arrow is the number of transactions.",
+    "network_legend": "**Red arrows** are the transactions behind the flag. For chains, the links "
+    "between the other accounts are shown too, so you can see how the money goes around. Grey arrows "
+    "are other transactions.",
+    "network_more": {"out": "+{n} more receivers", "in": "+{n} more senders"},
+    "network_hidden": "To keep the picture readable, at most eight counterparties are shown per side, "
+    "flagged and busiest first. The rest are gathered in the dashed boxes.",
     "transactions_header": "The account's transactions",
     "transactions_caption": "{n} transactions. Counterparty account numbers are masked.",
     "transaction_cols": {

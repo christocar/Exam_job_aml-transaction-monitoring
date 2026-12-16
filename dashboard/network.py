@@ -1,0 +1,123 @@
+"""Builds the network picture of one account as a Graphviz DOT string.
+
+Pure functions without Streamlit or BigQuery, so they can be unit tested.
+The picture is drawn left to right: senders to the left of the account,
+receivers to the right. Links with transactions behind the flag are red
+and thick; other links are thin and grey.
+
+Large accounts can have thousands of counterparties, so the picture keeps
+every account in the account's cycles, the busiest other counterparties on
+each side (flagged first), and folds the rest into one summary box per side.
+"""
+
+import pandas as pd
+
+GREEN = "#1B7F3B"
+FLAG_RED = "#B42318"
+LINK_GREY = "#9AA39E"
+NODE_FILL = "#FFFFFF"
+NODE_BORDER = "#5F6B66"
+SUMMARY_FILL = "#ECEFED"
+
+
+def select_edges(edges: pd.DataFrame, max_per_side: int = 8) -> tuple[pd.DataFrame, dict]:
+    """Choose the links to draw.
+
+    Returns the links to draw and a summary of the hidden links per side:
+    {"out": {...}, "in": {...}}, each with accounts, transactions and
+    is_flagged, or None when nothing is hidden on that side.
+    """
+    touches_center = edges["src_is_center"] | edges["dst_is_center"]
+    cycle_links = edges[~touches_center]
+    cycle_nodes = set(cycle_links["src_id"]) | set(cycle_links["dst_id"])
+
+    # Links between the account and an account in one of its cycles are always shown.
+    to_cycle = touches_center & (edges["src_id"].isin(cycle_nodes) | edges["dst_id"].isin(cycle_nodes))
+    shown = [cycle_links, edges[to_cycle]]
+    rest = edges[touches_center & ~to_cycle]
+
+    hidden = {}
+    for side, on_side in (("out", rest["src_is_center"]), ("in", rest["dst_is_center"])):
+        ranked = rest[on_side].sort_values(["is_flagged", "transaction_count"], ascending=False)
+        shown.append(ranked.head(max_per_side))
+        left_out = ranked.iloc[max_per_side:]
+        hidden[side] = (
+            {
+                "accounts": len(left_out),
+                "transactions": int(left_out["transaction_count"].sum()),
+                "is_flagged": bool(left_out["is_flagged"].any()),
+            }
+            if len(left_out)
+            else None
+        )
+    return pd.concat(shown), hidden
+
+
+def _label(*lines: str) -> str:
+    """Quoted DOT label with one text line per argument."""
+    escaped = (str(line).replace("\\", "").replace('"', "'") for line in lines)
+    return '"' + "\\n".join(escaped) + '"'
+
+
+def _edge_style(is_flagged: bool) -> str:
+    if is_flagged:
+        return f'color="{FLAG_RED}", fontcolor="{FLAG_RED}", penwidth=2.2'
+    return f'color="{LINK_GREY}", fontcolor="{NODE_BORDER}", penwidth=1'
+
+
+def network_dot(
+    edges: pd.DataFrame,
+    center_label: str,
+    hidden: dict | None = None,
+    summary_labels: dict | None = None,
+) -> str:
+    """Return a DOT graph for the links around the account under review.
+
+    ``hidden`` comes from select_edges. ``summary_labels`` holds the texts
+    for the summary boxes, for example {"out": "+{n} fler mottagare",
+    "in": "+{n} fler avsändare"}.
+    """
+    lines = [
+        "digraph {",
+        "  rankdir=LR; nodesep=0.15; ranksep=0.7;",
+        '  bgcolor="transparent";',
+        (
+            '  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, '
+            f'color="{NODE_BORDER}", fillcolor="{NODE_FILL}", margin="0.12,0.04"];'
+        ),
+        '  edge [fontname="Helvetica", fontsize=9, arrowsize=0.6];',
+    ]
+
+    center_id = None
+    nodes: dict[int, str] = {}
+    for prefix in ("src", "dst"):
+        for _, row in edges.iterrows():
+            node_id = int(row[f"{prefix}_id"])
+            if row[f"{prefix}_is_center"]:
+                center_id = node_id
+                nodes[node_id] = (
+                    f'  n{node_id} [label={_label(center_label)}, fillcolor="{GREEN}", '
+                    f'fontcolor="#FFFFFF", color="{GREEN}", penwidth=2, fontsize=11];'
+                )
+            elif node_id not in nodes:
+                nodes[node_id] = f"  n{node_id} [label={_label(row[f'{prefix}_account'], row[f'{prefix}_bank'])}];"
+    lines.extend(nodes[node_id] for node_id in sorted(nodes))
+
+    for _, row in edges.iterrows():
+        count = int(row["transaction_count"])
+        lines.append(f'  n{int(row["src_id"])} -> n{int(row["dst_id"])} [label="{count}", {_edge_style(row["is_flagged"])}];')
+
+    # One summary box per side for the counterparties that are not drawn.
+    for side, summary in (hidden or {}).items():
+        if not summary or center_id is None:
+            continue
+        text = (summary_labels or {}).get(side, "+{n}").format(n=summary["accounts"])
+        lines.append(
+            f'  more_{side} [label={_label(text)}, fillcolor="{SUMMARY_FILL}", style="rounded,filled,dashed"];'
+        )
+        src, dst = (f"n{center_id}", f"more_{side}") if side == "out" else (f"more_{side}", f"n{center_id}")
+        lines.append(f'  {src} -> {dst} [label="{summary["transactions"]}", {_edge_style(summary["is_flagged"])}];')
+
+    lines.append("}")
+    return "\n".join(lines)
+    

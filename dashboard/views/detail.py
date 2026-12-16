@@ -5,6 +5,7 @@ import streamlit as st
 
 import data
 import formatting as fmt
+import network
 import ui
 
 
@@ -53,6 +54,8 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
             st.markdown(f"**{c['reason_what']}:** {reason['what']}")
             st.markdown(f"**{c['reason_normal']}:** {reason['normal']}")
             st.markdown(f"**{c['reason_why']}:** {reason['why']}")
+
+    _network(c, lang, row)
 
     st.subheader(c["transactions_header"])
     transactions = data.load_account_transactions(row["account_key"])
@@ -107,3 +110,22 @@ def _flag_metrics(c: dict, lang: str, account_key: str) -> None:
         border=True,
     )
     
+
+
+def _network(c: dict, lang: str, row: pd.Series) -> None:
+    """Draw the money flows around the account as a network picture."""
+    edges = data.load_account_network(row["account_key"])
+    if edges.empty:
+        return
+    shown, hidden = network.select_edges(edges)
+    dot = network.network_dot(shown, row["account_ref"], hidden, c["network_more"])
+
+    st.subheader(f":material/hub: {c['network_header']}", anchor=False)
+    st.caption(c["network_intro"])
+    with st.container(border=True, key="card_network"):
+        # Natural size: stretching a tall graph to full width makes it huge.
+        st.graphviz_chart(dot, width="content")
+    st.markdown(c["network_legend"])
+    if any(hidden.values()):
+        st.caption(c["network_hidden"])
+        
