@@ -7,8 +7,13 @@ and thick; other links are thin and grey.
 
 Large accounts can have thousands of counterparties, so the picture keeps
 every account in the account's cycles, the busiest other counterparties on
-each side (flagged first), and folds the rest into one summary box per side.
+each side, and folds the rest into one summary box per side. The order on
+each side is: flagged links first, then most transactions, then the largest
+amount, and last the node number, so the same account always gives the same
+picture.
 """
+
+from collections.abc import Callable
 
 import pandas as pd
 
@@ -37,8 +42,11 @@ def select_edges(edges: pd.DataFrame, max_per_side: int = 8) -> tuple[pd.DataFra
     rest = edges[touches_center & ~to_cycle]
 
     hidden = {}
-    for side, on_side in (("out", rest["src_is_center"]), ("in", rest["dst_is_center"])):
-        ranked = rest[on_side].sort_values(["is_flagged", "transaction_count"], ascending=False)
+    for side, on_side, other_id in (("out", rest["src_is_center"], "dst_id"), ("in", rest["dst_is_center"], "src_id")):
+        ranked = rest[on_side].sort_values(
+            ["is_flagged", "transaction_count", "sort_amount", other_id],
+            ascending=[False, False, False, True],
+        )
         shown.append(ranked.head(max_per_side))
         left_out = ranked.iloc[max_per_side:]
         hidden[side] = (
@@ -70,12 +78,15 @@ def network_dot(
     center_label: str,
     hidden: dict | None = None,
     summary_labels: dict | None = None,
+    format_number: Callable[[int], str] = str,
 ) -> str:
     """Return a DOT graph for the links around the account under review.
 
     ``hidden`` comes from select_edges. ``summary_labels`` holds the texts
-    for the summary boxes, for example {"out": "+{n} fler mottagare",
-    "in": "+{n} fler avsändare"}.
+    for the summary boxes with the placeholders {n} (accounts) and
+    {transactions}, for example {"out": "+{n} fler mottagare · {transactions}
+    transaktioner"}. ``format_number`` formats those numbers, for example
+    with the thousands separator of the language.
     """
     lines = [
         "digraph {",
@@ -111,12 +122,16 @@ def network_dot(
     for side, summary in (hidden or {}).items():
         if not summary or center_id is None:
             continue
-        text = (summary_labels or {}).get(side, "+{n}").format(n=summary["accounts"])
+        text = (summary_labels or {}).get(side, "+{n}").format(
+            n=format_number(summary["accounts"]),
+            transactions=format_number(summary["transactions"]),
+        )
         lines.append(
             f'  more_{side} [label={_label(text)}, fillcolor="{SUMMARY_FILL}", style="rounded,filled,dashed"];'
         )
         src, dst = (f"n{center_id}", f"more_{side}") if side == "out" else (f"more_{side}", f"n{center_id}")
-        lines.append(f'  {src} -> {dst} [label="{summary["transactions"]}", {_edge_style(summary["is_flagged"])}];')
+        # No number on this arrow: the box itself states accounts and transactions.
+        lines.append(f"  {src} -> {dst} [{_edge_style(summary['is_flagged'])}];")
 
     lines.append("}")
     return "\n".join(lines)

@@ -247,9 +247,11 @@ SV = {
     "flag_count_help": "Transaktionerna som fick reglerna att slå till, med samma urval som reglerna. "
     "En transaktion räknas en gång även om den ingår i flera regler.",
     "flag_count_by_rule": "Per regel: {parts}.",
-    "flag_amount_label": "Belopp i dessa ({currency})",
-    "flag_amount_help": "Summan av transaktionerna bakom flaggningen, i den valuta som har störst belopp. "
-    "Olika valutor räknas aldrig ihop, eftersom datan saknar växelkurser.",
+    "flag_amount_label": "Typiskt belopp ({currency})",
+    "flag_amount_help": "Medianen: hälften av transaktionerna bakom flaggningen är på högst "
+    "{median} {currency}. Totalt {total} {currency}, och den största enskilda transaktionen är på "
+    "{largest}. Summan domineras ofta av ett fåtal mycket stora transaktioner, därför visas "
+    "medianen. Olika valutor räknas aldrig ihop, eftersom datan saknar växelkurser.",
     "flag_amount_other": "Övriga valutor: {others}.",
     "flag_period_label": "Period",
     "flag_period_value": "{days} dagar",
@@ -260,14 +262,17 @@ SV = {
     "reason_normal": "Vad är normalt",
     "reason_why": "Varför är det misstänkt",
     "network_header": "Så rör sig pengarna",
-    "network_intro": "Kontot står i mitten. Konton som skickar pengar till det står till vänster och "
-    "konton som tar emot står till höger. Siffran på pilen är antal transaktioner.",
+    "network_intro": "**Siffran på en pil är antal transaktioner.** Kontot står i mitten, konton som "
+    "skickar pengar till det står till vänster och konton som tar emot står till höger.",
     "network_legend": "**Röda pilar** är transaktionerna bakom flaggningen. För kedjor visas även "
     "länkarna mellan de andra kontona, så att man ser hur pengarna går runt. Grå pilar är övriga "
     "transaktioner.",
-    "network_more": {"out": "+{n} fler mottagare", "in": "+{n} fler avsändare"},
-    "network_hidden": "För att bilden ska gå att läsa visas högst åtta motparter per sida, med de flaggade "
-    "och de mest använda först. Resten är samlade i de streckade rutorna.",
+    "network_more": {
+        "out": "+{n} fler mottagare · {transactions} transaktioner",
+        "in": "+{n} fler avsändare · {transactions} transaktioner",
+    },
+    "network_hidden": "För att bilden ska gå att läsa visas högst åtta motparter per sida: flaggade "
+    "först, sedan flest transaktioner och därefter störst belopp. Resten är samlade i de streckade rutorna.",
     "transactions_header": "Kontots transaktioner",
     "transactions_caption": "{n} transaktioner. Motparternas kontonummer är maskerade.",
     "transaction_cols": {
@@ -590,9 +595,11 @@ EN = {
     "flag_count_help": "The transactions that triggered the rules, with the same selection as the rules. "
     "A transaction is counted once even if it is part of several rules.",
     "flag_count_by_rule": "Per rule: {parts}.",
-    "flag_amount_label": "Amount in these ({currency})",
-    "flag_amount_help": "The sum of the transactions behind the flag, in the currency with the largest amount. "
-    "Different currencies are never added together, since the data has no exchange rates.",
+    "flag_amount_label": "Typical amount ({currency})",
+    "flag_amount_help": "The median: half of the transactions behind the flag are at most "
+    "{median} {currency}. In total {total} {currency}, and the largest single transaction is "
+    "{largest}. The sum is often dominated by a few very large transactions, so the median is "
+    "shown. Different currencies are never added together, since the data has no exchange rates.",
     "flag_amount_other": "Other currencies: {others}.",
     "flag_period_label": "Period",
     "flag_period_value": "{days} days",
@@ -603,14 +610,17 @@ EN = {
     "reason_normal": "What is normal",
     "reason_why": "Why it is suspicious",
     "network_header": "How the money moves",
-    "network_intro": "The account is in the middle. Accounts that send money to it are on the left and "
-    "accounts that receive money are on the right. The number on an arrow is the number of transactions.",
+    "network_intro": "**The number on an arrow is the number of transactions.** The account is in the "
+    "middle, accounts that send money to it are on the left and accounts that receive money are on the right.",
     "network_legend": "**Red arrows** are the transactions behind the flag. For chains, the links "
     "between the other accounts are shown too, so you can see how the money goes around. Grey arrows "
     "are other transactions.",
-    "network_more": {"out": "+{n} more receivers", "in": "+{n} more senders"},
-    "network_hidden": "To keep the picture readable, at most eight counterparties are shown per side, "
-    "flagged and busiest first. The rest are gathered in the dashed boxes.",
+    "network_more": {
+        "out": "+{n} more receivers · {transactions} transactions",
+        "in": "+{n} more senders · {transactions} transactions",
+    },
+    "network_hidden": "To keep the picture readable, at most eight counterparties are shown per side: "
+    "flagged first, then most transactions and then the largest amount. The rest are gathered in the dashed boxes.",
     "transactions_header": "The account's transactions",
     "transactions_caption": "{n} transactions. Counterparty account numbers are masked.",
     "transaction_cols": {

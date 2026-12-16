@@ -97,7 +97,10 @@ def load_account_network(account_key: str) -> pd.DataFrame:
 
     One row per sender and receiver pair: every pair that involves the
     account, plus the other links of the cycles the account is part of.
-    is_flagged marks pairs with transactions behind the flag. Accounts get
+    is_flagged marks pairs with transactions behind the flag. sort_amount
+    is the pair's largest total in a single currency (currencies are never
+    added together); it only decides the order when two pairs have the same
+    number of transactions. Accounts get
     numeric node ids per query and masked labels, so no account key or full
     account number reaches the browser.
     """
@@ -108,17 +111,29 @@ def load_account_network(account_key: str) -> pd.DataFrame:
             where account_key = @account_key
         ),
 
-        direct_edges as (
+        direct_by_currency as (
             select
                 t.from_account_key                      as src,
                 t.to_account_key                        as dst,
                 count(*)                                as transaction_count,
+                sum(t.amount_paid)                      as amount,
                 logical_or(f.transaction_id is not null) as is_flagged
             from `{WAREHOUSE}.fct_transactions` as t
             left join (select distinct transaction_id from flagged) as f using (transaction_id)
             where (t.from_account_key = @account_key or t.to_account_key = @account_key)
               and not t.is_self_transfer
-            group by t.from_account_key, t.to_account_key
+            group by t.from_account_key, t.to_account_key, t.paid_currency_key
+        ),
+
+        direct_edges as (
+            select
+                src,
+                dst,
+                sum(transaction_count)                  as transaction_count,
+                max(amount)                             as sort_amount,
+                logical_or(is_flagged)                  as is_flagged
+            from direct_by_currency
+            group by src, dst
         ),
 
         -- Links of the account's cycles that do not touch the account itself
@@ -127,6 +142,7 @@ def load_account_network(account_key: str) -> pd.DataFrame:
                 from_account_key                        as src,
                 to_account_key                          as dst,
                 count(*)                                as transaction_count,
+                cast(0 as numeric)                      as sort_amount,
                 true                                    as is_flagged
             from flagged
             where rule_name = 'CYCLE'
@@ -167,6 +183,7 @@ def load_account_network(account_key: str) -> pd.DataFrame:
             d.bank_name                                 as dst_bank,
             e.dst = @account_key                        as dst_is_center,
             e.transaction_count,
+            e.sort_amount,
             e.is_flagged
         from edges as e
         inner join labels as s on s.key = e.src
@@ -208,9 +225,11 @@ def load_account_transactions(account_key: str) -> pd.DataFrame:
 
 @st.cache_data(ttl=CACHE_SECONDS)
 def load_flag_amounts(account_key: str) -> pd.DataFrame:
-    """Transactions behind the account's flags, summed per currency.
+    """Transactions behind the account's flags, summarized per currency.
 
     Each transaction is counted once, even if it is part of several rules.
+    The median is returned besides the sum, because amounts in the data are
+    very skewed: a few huge transfers can dominate the sum.
     """
     sql = f"""
         with transactions as (
@@ -226,6 +245,8 @@ def load_flag_amounts(account_key: str) -> pd.DataFrame:
             paid_currency_key       as currency,
             count(*)                as transaction_count,
             sum(amount_paid)        as amount,
+            approx_quantiles(amount_paid, 2)[offset(1)] as median_amount,
+            max(amount_paid)        as largest_amount,
             min(transaction_at)     as first_at,
             max(transaction_at)     as last_at
         from transactions
