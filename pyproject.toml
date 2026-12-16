@@ -14,6 +14,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
 
@@ -22,3 +23,9 @@ dev = [
 # depends on whether the gitignored data/ folder exists, which differs
 # between a developer machine and CI.
 src = [".", "dashboard"]
+
+[tool.pytest.ini_options]
+# The dashboard modules are imported by name (as Streamlit runs them),
+# so dashboard/ is put on the import path for the tests.
+pythonpath = ["dashboard"]
+testpaths = ["tests"]
