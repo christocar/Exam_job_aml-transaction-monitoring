@@ -1,0 +1,1 @@
+"""One module per dashboard view. Each module has a render() function."""

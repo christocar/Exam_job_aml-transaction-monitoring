@@ -1,0 +1,35 @@
+# Streamlit theme for the AML dashboard.
+#
+# Colour roles (60-30-10): neutral surfaces dominate, grey is used for
+# text and data, and green is reserved for the brand and for things the
+# user can click. Status colours are muted so that they signal without
+# alarming: red = high risk, orange = medium risk. The blue "info"
+# colour is remapped to a green tint so that info boxes match the palette.
+# All text colours meet WCAG AA contrast (at least 4.5:1) on their background.
+
+[theme]
+base = "light"
+font = "sans serif"
+primaryColor = "#1B7F3B"
+backgroundColor = "#F6F7F6"
+secondaryBackgroundColor = "#ECEFED"
+textColor = "#1A1A1A"
+linkColor = "#1B7F3B"
+borderColor = "#D5DBD7"
+dataframeHeaderBackgroundColor = "#ECEFED"
+
+blueColor = "#1B7F3B"
+blueBackgroundColor = "#E6F2EA"
+blueTextColor = "#14532D"
+
+redColor = "#B42318"
+redBackgroundColor = "#FCE8E6"
+redTextColor = "#912018"
+
+orangeColor = "#B54708"
+orangeBackgroundColor = "#FDF0DF"
+orangeTextColor = "#93370D"
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F1F3F2"

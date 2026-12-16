@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: rule_cycle_paths
+    description: >
+      One row per directed 2- or 3-hop cycle path completed within
+      var('cycle_max_days') days. The same cycle appears once per starting
+      account. Source for rule_cycle and flagged_transactions.
+    columns:
+      - name: cycle_path_id
+        description: "Hash of the accounts in the path, in order. Unique per directed path."
+        data_tests:
+          - not_null
+          - unique
+      - name: account_a
+        description: "Starting account of the path. Joins to dim_accounts."
+        data_tests:
+          - not_null
+      - name: account_b
+        description: "Second account of the path."
+        data_tests:
+          - not_null
+      - name: account_c
+        description: "Third account of the path. Null for 2-hop cycles."
+      - name: cycle_length
+        description: "Number of hops in the path (2 or 3)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [2, 3]
+                quote: false
+      - name: cycle_start_at
+        description: "First transaction time on the first edge of the path."
+        data_tests:
+          - not_null
+      - name: cycle_end_at
+        description: "Last transaction time on the edge that closes the path."
+        data_tests:
+          - not_null
