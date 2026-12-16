@@ -35,8 +35,8 @@ c = content.CONTENT[lang]
 st.set_page_config(page_title=c["page_title"], layout="wide")
 
 risk = data.load_account_risk()
-evaluation = data.load_rule_evaluation()
 combinations = data.load_rule_combinations()
+sensitivity = data.load_threshold_sensitivity()
 
 ui.app_header(c["title"], c["caption"])
 
@@ -57,7 +57,7 @@ entity_types = sorted(risk["entity_type"].unique())
 if view == "start":
     start.render(c)
 elif view == "overview":
-    overview.render(c, lang, risk, evaluation, combinations)
+    overview.render(c, lang, risk, combinations, sensitivity)
 elif view == "accounts":
     accounts.render(c, lang, filtered, entity_types)
 elif view == "detail":

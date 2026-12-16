@@ -90,6 +90,24 @@ def load_rule_combinations() -> pd.DataFrame:
 
 
 @st.cache_data(ttl=CACHE_SECONDS)
+def load_threshold_sensitivity() -> pd.DataFrame:
+    """Flagged accounts, precision and pattern recall per rule and threshold."""
+    sql = f"""
+        select
+            rule_name,
+            threshold,
+            is_current,
+            flagged_accounts,
+            flagged_laundering_accounts,
+            precision,
+            pattern_recall
+        from `{MARTS}.rule_threshold_sensitivity`
+        order by rule_name, threshold
+    """
+    return _query(sql)
+
+
+@st.cache_data(ttl=CACHE_SECONDS)
 def load_account_transactions(account_key: str) -> pd.DataFrame:
     """Transactions for one account, with the counterparty masked."""
     sql = f"""

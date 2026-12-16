@@ -264,3 +264,22 @@ def combination_label(rule_combination: str, lang: str = "sv") -> str:
     """Plain-language label for a rule combination such as 'FAN-OUT+FAN-IN'."""
     return " + ".join(rule_label_by_name(name, lang) for name in rule_combination.split("+"))
     
+
+
+def threshold_change(current, selected) -> dict:
+    """Compare a chosen threshold with today's threshold for one rule.
+
+    ``current`` and ``selected`` are rows of rule_threshold_sensitivity.
+    ``accounts_per_case`` is how many extra accounts must be reviewed per
+    extra laundering account found (or saved per case missed). It is None
+    when the number of laundering accounts does not change.
+    """
+    extra_accounts = int(selected["flagged_accounts"]) - int(current["flagged_accounts"])
+    extra_cases = int(selected["flagged_laundering_accounts"]) - int(current["flagged_laundering_accounts"])
+    accounts_per_case = round(abs(extra_accounts / extra_cases)) if extra_cases else None
+    return {
+        "extra_accounts": extra_accounts,
+        "extra_cases": extra_cases,
+        "accounts_per_case": accounts_per_case,
+    }
+    

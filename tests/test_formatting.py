@@ -144,6 +144,22 @@ def test_summarize_flag_amounts_never_adds_currencies_together():
     assert summary["days"] == 5
 
 
+# ---------- Threshold slider ----------
+
+
+def test_threshold_change_counts_accounts_per_extra_case():
+    current = {"flagged_accounts": 2913, "flagged_laundering_accounts": 300}
+    lower = {"flagged_accounts": 5396, "flagged_laundering_accounts": 448}
+    change = fmt.threshold_change(current, lower)
+    assert change == {"extra_accounts": 2483, "extra_cases": 148, "accounts_per_case": 17}
+
+
+def test_threshold_change_without_new_cases_has_no_cost_per_case():
+    current = {"flagged_accounts": 100, "flagged_laundering_accounts": 10}
+    same = {"flagged_accounts": 120, "flagged_laundering_accounts": 10}
+    assert fmt.threshold_change(current, same)["accounts_per_case"] is None
+
+
 # ---------- Consistency with dbt ----------
 
 

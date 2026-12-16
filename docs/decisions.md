@@ -256,6 +256,16 @@ This log records key technical decisions, why they were made, and their conseque
 
 - **Fan-in:** 10 is a clear knee. Above it precision stays at 10–12 % while pattern recall falls from 51 % to 3 % at 20. Below it the workload grows fast.
 - **Fan-out:** no threshold makes the rule useful on its own. At 25 counterparties precision reaches 30 % but recall is 2 %. The rule is valuable in combination with other rules (decision 013).
-- **Cycle:** a test run with 14 days raised pattern recall from 22.9 % to 24.7 % (about 5 of 271 pattern accounts) for 477 more flagged accounts, and the curve is flat after 11 days, since the data covers only 18 days. 7 days is kept because the gain is small and because thresholds are set from normal behaviour, not from the labels (decision 012). Choosing the best value on the labels would overfit the rule to this dataset.
+- **Cycle:** all 54 cycle attempts in the source complete within 4 days (median 3), so 7 days covers every attempt with margin. This is the reason to keep 7 days: it follows from how long the laundering cycles last, not from which value scored best on the labels (decision 012).
+- What limits cycle recall is the number of hops, not the time window. 31 of 54 cycle attempts (57 %) have 4 or more hops, which the 2–3 hop rule cannot find whatever the window:
+
+| Hops in attempt | Attempts | Within 7 days |
+|---|---|---|
+| 2–3 | 23 | 23 |
+| 4–5 | 10 | 10 |
+| 6 or more | 21 | 21 |
+
+- A test run with 14 days raised pattern recall from 22.9 % to 24.7 % (about 5 of 271 pattern accounts) for 477 more flagged accounts, with the same precision. Since every laundering cycle completes within 4 days, the extra hits cannot come from the laundering cycles themselves. They most likely come from laundering accounts that also take part in other, longer ordinary cycles, so the gain is partly by chance. Recall still grows up to 7 days because the rule collapses all transactions between two accounts into one edge with its first and last time, which can make a cycle look longer than the attempt.
+- The data is synthetic and covers only 18 days. Real cycles may last longer, so a live system would need to test longer windows on its own history.
 - The 14-day run also created a combination with a single account (all three rules, precision 100 %). A minimum group size before a combination can count as High would make the risk levels more robust.
-- Catching more laundering is better done with combinations of rules, time windows for how fast money moves, and longer cycles in a graph database than by lowering thresholds.
+- Catching more laundering is better done with combinations of rules, time windows for how fast money moves, and longer cycles (4 or more hops, for example with a graph database) than by lowering thresholds.
