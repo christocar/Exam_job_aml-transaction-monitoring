@@ -1,0 +1,104 @@
+"""Account detail view: why one account was flagged and its transactions."""
+
+import pandas as pd
+import streamlit as st
+
+import data
+import formatting as fmt
+import ui
+
+
+def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) -> None:
+    """Draw the review of the selected account.
+
+    ``entity_types`` are all holder types in the data, so the type buttons
+    stay the same whatever is selected.
+    """
+    ui.type_pills(c, lang, entity_types)
+
+    if filtered.empty:
+        st.info(c["no_match"])
+        return
+
+    levels = fmt.RISK_LEVEL_LABELS[lang]
+    options = filtered["account_ref"].tolist()
+    labels = {row["account_ref"]: fmt.account_option_label(row, lang) for _, row in filtered.iterrows()}
+    if st.session_state["selected_account"] not in options:
+        st.session_state["selected_account"] = options[0]
+    account_ref = st.selectbox(
+        c["select_account"],
+        options,
+        format_func=labels.get,
+        key="selected_account",
+        help=c["select_account_help"],
+    )
+    row = filtered.loc[filtered["account_ref"] == account_ref].iloc[0]
+
+    badge_color, badge_icon = ui.RISK_BADGE[row["risk_level"]]
+    st.badge(f"{c['detail_metrics'][0]}: {levels[row['risk_level']]}", icon=badge_icon, color=badge_color)
+    metric_values = [row["bank_name"], fmt.entity_type_label(row["entity_type"], lang), row["holder_ref"]]
+    for column, label, value in zip(st.columns(3), c["detail_metrics"][1:], metric_values):
+        column.metric(label, value, border=True)
+    _flag_metrics(c, lang, row["account_key"])
+
+    st.subheader(c["reasons_header"])
+    for index, reason in enumerate(fmt.detailed_reasons(row, lang)):
+        with st.container(border=True, key=f"card_reason_{index}"):
+            st.markdown(f"#### {reason['title']}")
+            st.markdown(f"**{c['reason_what']}:** {reason['what']}")
+            st.markdown(f"**{c['reason_normal']}:** {reason['normal']}")
+            st.markdown(f"**{c['reason_why']}:** {reason['why']}")
+
+    st.subheader(c["transactions_header"])
+    transactions = data.load_account_transactions(row["account_key"])
+    transactions["direction"] = transactions["direction"].map(fmt.DIRECTION_LABELS[lang])
+    st.caption(c["transactions_caption"].format(n=fmt.fmt_int(len(transactions), lang)))
+    st.dataframe(
+        transactions.rename(columns=c["transaction_cols"]),
+        hide_index=True,
+        width="stretch",
+    )
+
+
+def _flag_metrics(c: dict, lang: str, account_key: str) -> None:
+    """Second row of metrics: the transactions behind the flag.
+
+    Counts and amounts come from the dbt model flagged_transactions, so they
+    use exactly the same transactions as the detection rules.
+    """
+    summary = fmt.summarize_flag_amounts(data.load_flag_amounts(account_key))
+    if summary is None:
+        return
+
+    by_rule = data.load_flag_counts_by_rule(account_key)
+    parts = ", ".join(
+        f"{fmt.rule_label_by_name(name, lang)} {fmt.fmt_int(count, lang)}"
+        for name, count in zip(by_rule["rule_name"], by_rule["transaction_count"])
+    )
+    amount_help = c["flag_amount_help"]
+    if summary["other_amounts"]:
+        others = ", ".join(f"{name} {fmt.fmt_amount(value, lang)}" for name, value in summary["other_amounts"])
+        amount_help += "\n\n" + c["flag_amount_other"].format(others=others)
+    days = summary["days"]
+    period = c["flag_period_value_one"] if days == 1 else c["flag_period_value"].format(days=days)
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric(
+        c["flag_count_label"],
+        fmt.fmt_int(summary["transaction_count"], lang),
+        help=c["flag_count_help"] + "\n\n" + c["flag_count_by_rule"].format(parts=parts),
+        border=True,
+    )
+    col2.metric(
+        c["flag_amount_label"].format(currency=summary["main_currency"]),
+        fmt.fmt_amount(summary["main_amount"], lang),
+        help=amount_help,
+        border=True,
+    )
+    col3.metric(
+        c["flag_period_label"],
+        period,
+        help=c["flag_period_help"].format(first=summary["first_date"], last=summary["last_date"]),
+        border=True,
+    )
+    

@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: flagged_transactions
+    description: >
+      The transactions behind each flag: one row per flagged account, rule and
+      transaction, with the same filters as the detection rules. Lets the
+      dashboard show how many transactions and how much money per currency
+      lie behind a flag. Amounts in different currencies are never added together.
+    columns:
+      - name: account_key
+        description: "Flagged account. Joins to mart_account_risk."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_account_risk')
+                field: account_key
+      - name: rule_name
+        description: "Rule the transaction belongs to: FAN-OUT, FAN-IN or CYCLE."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['FAN-OUT', 'FAN-IN', 'CYCLE']
+      - name: transaction_id
+        description: "Transaction behind the flag. Joins to fct_transactions."
+        data_tests:
+          - not_null
+      - name: transaction_at
+        description: "Time of the transaction."
+      - name: from_account_key
+        description: "Sending account."
+      - name: to_account_key
+        description: "Receiving account."
+      - name: amount_paid
+        description: "Amount in the payment currency."
+      - name: paid_currency_key
+        description: "Payment currency. Joins to dim_currency."

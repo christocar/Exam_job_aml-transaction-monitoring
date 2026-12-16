@@ -27,6 +27,18 @@ RISK_LEVEL_LABELS = {
     "en": {"High": "High", "Medium": "Medium"},
 }
 
+# Swedish names for the account holder types in the source data. Types
+# without a documented meaning (Country, Direct) keep their source name.
+ENTITY_TYPE_LABELS = {
+    "sv": {
+        "Corporation": "Aktiebolag",
+        "Partnership": "Handelsbolag",
+        "Sole Proprietorship": "Enskild firma",
+        "Individual": "Privatperson",
+    },
+    "en": {},
+}
+
 DIRECTION_LABELS = {
     "sv": {"Utgående": "Utgående", "Inkommande": "Inkommande"},
     "en": {"Utgående": "Outgoing", "Inkommande": "Incoming"},
@@ -193,3 +205,56 @@ def detailed_reasons(row, lang: str = "sv") -> list[dict]:
                 "why": "Money moving in circles creates transactions with no real purpose and makes the trail harder to follow.",
             })
     return reasons
+
+
+def fmt_amount(value: float, lang: str = "sv") -> str:
+    """Format an amount rounded to whole units, with a thousands separator."""
+    return fmt_int(round(value), lang)
+
+
+def summarize_flag_amounts(per_currency) -> dict | None:
+    """Summarize the transactions behind a flag.
+
+    ``per_currency`` has one row per currency with the columns currency,
+    transaction_count, amount, first_at and last_at. Each transaction has
+    one currency, so the counts add up to the number of distinct
+    transactions. Amounts in different currencies are never added together;
+    the main currency is the one with the largest amount.
+    Returns None when there are no transactions.
+    """
+    if len(per_currency) == 0:
+        return None
+    ordered = per_currency.sort_values("amount", ascending=False)
+    main = ordered.iloc[0]
+    first_at = ordered["first_at"].min()
+    last_at = ordered["last_at"].max()
+    return {
+        "transaction_count": int(ordered["transaction_count"].sum()),
+        "main_currency": main["currency"],
+        "main_amount": float(main["amount"]),
+        "other_amounts": [(row["currency"], float(row["amount"])) for _, row in ordered.iloc[1:].iterrows()],
+        "first_date": first_at.date(),
+        "last_date": last_at.date(),
+        "days": (last_at.date() - first_at.date()).days + 1,
+    }
+
+
+def entity_type_label(entity_type: str, lang: str = "sv") -> str:
+    """Return the display name of an account holder type."""
+    return ENTITY_TYPE_LABELS[lang].get(entity_type, entity_type)
+
+
+def account_option_label(row, lang: str = "sv") -> str:
+    """One-line description of an account for the account picker.
+
+    Example: 'Hög · Privatperson · First Bank · Samlar in pengar · ACC-000CA1B2C3D4'.
+    The picker can be searched by typing, so every part is searchable.
+    """
+    parts = [
+        RISK_LEVEL_LABELS[lang][row["risk_level"]],
+        entity_type_label(row["entity_type"], lang),
+        row["bank_name"],
+        ", ".join(rule_labels(row, lang)),
+        row["account_ref"],
+    ]
+    return " · ".join(parts)

@@ -97,3 +97,48 @@ def load_account_transactions(account_key: str) -> pd.DataFrame:
     params = [bigquery.ScalarQueryParameter("account_key", "STRING", account_key)]
     return _query(sql, params)
     
+
+
+@st.cache_data(ttl=CACHE_SECONDS)
+def load_flag_amounts(account_key: str) -> pd.DataFrame:
+    """Transactions behind the account's flags, summed per currency.
+
+    Each transaction is counted once, even if it is part of several rules.
+    """
+    sql = f"""
+        with transactions as (
+            select distinct
+                transaction_id,
+                transaction_at,
+                amount_paid,
+                paid_currency_key
+            from `{MARTS}.flagged_transactions`
+            where account_key = @account_key
+        )
+        select
+            paid_currency_key       as currency,
+            count(*)                as transaction_count,
+            sum(amount_paid)        as amount,
+            min(transaction_at)     as first_at,
+            max(transaction_at)     as last_at
+        from transactions
+        group by paid_currency_key
+    """
+    params = [bigquery.ScalarQueryParameter("account_key", "STRING", account_key)]
+    return _query(sql, params)
+
+
+@st.cache_data(ttl=CACHE_SECONDS)
+def load_flag_counts_by_rule(account_key: str) -> pd.DataFrame:
+    """Number of transactions behind the account's flag, per rule."""
+    sql = f"""
+        select
+            rule_name,
+            count(*) as transaction_count
+        from `{MARTS}.flagged_transactions`
+        where account_key = @account_key
+        group by rule_name
+    """
+    params = [bigquery.ScalarQueryParameter("account_key", "STRING", account_key)]
+    return _query(sql, params)
+    
