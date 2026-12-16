@@ -11,10 +11,13 @@ clean-targets:
   - "dbt_packages"
 
 vars:
-  # Detection rule thresholds. Chosen from the distribution of normal
-  # accounts (about the 99th percentile), not from the ground truth.
+  # Detection rule thresholds. Fan-out and fan-in thresholds are chosen
+  # from the distribution of normal accounts (about the 99th percentile),
+  # not from the ground truth.
   fan_out_min_counterparties: 10
   fan_in_min_counterparties: 10
+  # Maximum number of days from the first to the last hop of a cycle.
+  cycle_max_days: 7
 
 models:
   aml_transaction_monitoring:
