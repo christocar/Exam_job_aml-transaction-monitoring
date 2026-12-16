@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    name: Lint and dbt parse
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install dependencies from lockfile
+        run: uv sync --locked
+
+      - name: Lint Python with ruff
+        run: uv run ruff check .
+
+      - name: Validate dbt project
+        working-directory: transform
+        run: uv run dbt parse
+        
