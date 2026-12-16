@@ -8,7 +8,7 @@ on:
 
 jobs:
   checks:
-    name: Lint and dbt parse
+    name: Lint, unit tests and dbt parse
     runs-on: ubuntu-latest
 
     steps:
@@ -25,6 +25,11 @@ jobs:
 
       - name: Lint Python with ruff
         run: uv run ruff check .
+
+      # Unit tests for the dashboard's pure helpers and texts. They need no
+      # BigQuery access, so they run on every pull request.
+      - name: Run unit tests with pytest
+        run: uv run pytest
 
       - name: Validate dbt project
         working-directory: transform
