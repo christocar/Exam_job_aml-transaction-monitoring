@@ -169,6 +169,11 @@ def test_threshold_change_without_new_cases_has_no_cost_per_case():
 # ---------- Consistency with dbt ----------
 
 
+def test_hub_limit_in_the_texts_matches_dbt():
+    """The texts say "more than 1 000 transactions"; the dbt limit must agree."""
+    assert dbt_var("hub_min_transactions") == 1000
+
+
 def dbt_var(name: str) -> float:
     """Read a variable from transform/dbt_project.yml."""
     match = re.search(rf"^\s*{name}:\s*([\d.]+)", DBT_PROJECT.read_text(encoding="utf-8"), re.MULTILINE)
@@ -185,5 +190,5 @@ def test_dashboard_thresholds_match_the_dbt_rules():
 
 def test_risk_levels_match_the_dbt_risk_levels():
     for labels in fmt.RISK_LEVEL_LABELS.values():
-        assert set(labels) == {"High", "Medium", "Low"}
+        assert set(labels) == {"High", "Medium", "Low", "Hub"}
         

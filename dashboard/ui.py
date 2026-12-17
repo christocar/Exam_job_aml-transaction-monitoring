@@ -23,11 +23,13 @@ RISK_STYLE = {
     "High": ("#FCE8E6", "#912018"),
     "Medium": ("#FDF0DF", "#93370D"),
     "Low": ("#EEF0EF", "#3F4643"),
+    "Hub": ("#EFEAF7", "#4A3A75"),  # violet: a different kind of account, not a risk level
 }
 RISK_BADGE = {
     "High": ("red", ":material/warning:"),
     "Medium": ("orange", ":material/info:"),
     "Low": ("gray", ":material/arrow_downward:"),
+    "Hub": ("violet", ":material/hub:"),
 }
 
 # Horizontal padding of the page. The header band uses the same value as

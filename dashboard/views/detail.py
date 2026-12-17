@@ -36,7 +36,11 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
     row = filtered.loc[filtered["account_ref"] == account_ref].iloc[0]
 
     badge_color, badge_icon = ui.RISK_BADGE[row["risk_level"]]
-    hit_rate = c["detail_hit_rate"].format(n=round(row["expected_hit_rate"] * 100))
+    if row["is_hub"]:
+        # Hub accounts have no hit rate: it would only reflect their size (decision 015).
+        hit_rate = c["detail_hub"].format(n=fmt.fmt_int(row["transaction_count"], lang))
+    else:
+        hit_rate = c["detail_hit_rate"].format(n=round(row["expected_hit_rate"] * 100))
     st.badge(
         f"{c['detail_metrics'][0]}: {levels[row['risk_level']]} · {hit_rate}",
         icon=badge_icon,
@@ -139,4 +143,3 @@ def _network(c: dict, lang: str, row: pd.Series) -> None:
     st.markdown(c["network_legend"])
     if any(hidden.values()):
         st.caption(c["network_hidden"])
-        

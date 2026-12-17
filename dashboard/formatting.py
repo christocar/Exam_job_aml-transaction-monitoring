@@ -23,8 +23,8 @@ RULES = {
 }
 
 RISK_LEVEL_LABELS = {
-    "sv": {"High": "Hög", "Medium": "Medel", "Low": "Låg"},
-    "en": {"High": "High", "Medium": "Medium", "Low": "Low"},
+    "sv": {"High": "Hög", "Medium": "Medel", "Low": "Låg", "Hub": "Navkonto"},
+    "en": {"High": "High", "Medium": "Medium", "Low": "Low", "Hub": "Hub account"},
 }
 
 # Swedish names for the account holder types in the source data. Types
@@ -286,4 +286,3 @@ def threshold_change(current, selected) -> dict:
         "extra_cases": extra_cases,
         "accounts_per_case": accounts_per_case,
     }
-    

@@ -9,6 +9,9 @@
     of only by the number of rules. risk_level follows from the precision:
     High at var('risk_high_min_hit_rate') or more, Medium at
     var('risk_medium_min_hit_rate') or more, otherwise Low.
+    Hub accounts (account_activity) are left out: an account with thousands
+    of transactions touches at least one laundering transaction by chance,
+    which would inflate the hit rates (decision 015).
     Note: the hit rates are measured on the same data they are applied to
     (in-sample). A bank would calibrate them on historical investigations
     and check them on new data (decision 013).
@@ -54,7 +57,9 @@ combinations as (
         f.is_cycle,
         g.account_key is not null                       as is_laundering_account
     from flagged_accounts as f
+    inner join {{ ref('account_activity') }} as a using (account_key)
     left join {{ ref('ground_truth_accounts') }} as g using (account_key)
+    where not a.is_hub
 
 ),
 
