@@ -250,3 +250,6 @@ transform/target/
 transform/logs/
 transform/dbt_packages/
 transform/.user.yml
+# Dagster (local run history and logs from `dagster dev`)
+.tmp_dagster_home_*/
+.dagster/

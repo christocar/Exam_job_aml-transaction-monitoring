@@ -290,3 +290,42 @@ This log records key technical decisions, why they were made, and their conseque
 - The rule-level figures in `rule_evaluation` and `rule_threshold_sensitivity` still include hub accounts. They describe each rule on its own, and the hubs are 15 of 13,412 flagged accounts.
 - The amount KPI in the account review shows the median instead of the sum, since a few huge transfers dominate the sum for hub accounts.
 - Hub accounts would need their own monitoring, for example rules based on changes in their normal volume over time. That is outside the scope of this project.
+
+## 016 – Secret pseudonymization salt with no default
+
+**Date:** 2026-12-17
+
+**Context:** `mart_account_risk` builds the account and holder references as salted SHA-256 hashes. The salt was read from the `DBT_PSEUDONYM_SALT` environment variable with the default `local-dev-salt`. A check on 17 December showed that all 13,412 references matched the default: the variable had never been set, so every build had used a salt that is public in the code. Anyone with the source data could then recompute which account is behind a reference, so the pseudonymization gave no real protection.
+
+**Decision:**
+- The salt is 64 random hexadecimal characters from Python's `secrets` module, stored in the gitignored `.env` file in the repository root and kept in a password manager outside the computer. It is never committed or shown in logs or chat.
+- `env_var('DBT_PSEUDONYM_SALT')` has no default. If the salt is missing, dbt stops with an error instead of silently building with a public value.
+- dbt and `dagster dev` both read `.env` automatically, so manual runs and Dagster runs use the same salt without extra steps.
+- CI sets the non-secret value `ci-parse-only` for `dbt parse` only. Parse never connects to BigQuery, so the value is never used to build anything.
+
+**Consequences:**
+- The first Dagster run on 17 December rebuilt the tables with the new salt. 0 of 13,412 references match the old default. Hit rates, risk levels and the work list order are unchanged, since only the references changed.
+- References in earlier screenshots no longer match the dashboard.
+- If the salt is lost, every reference changes at the next build. That is why it is also stored outside the computer.
+- The salt is rendered into the compiled SQL in `transform/target/` (gitignored) and into the BigQuery job history. A production setup would keep the salt in a secret manager and use a keyed hash (HMAC) or a dedicated pseudonymization service.
+- The data is pseudonymized, not anonymized: whoever holds the salt and the source data can link a reference back to the account, so under GDPR it is still personal data.
+
+## 017 – Dagster orchestrates the dbt pipeline
+
+**Date:** 2026-12-17
+
+**Context:** Until now the pipeline was run by hand with `dbt build`. A monitoring platform in a bank must run on a schedule, with a history of every run and a clear view of which tables depend on which (FR10).
+
+**Decision:**
+- Dagster with `dagster-dbt` orchestrates the dbt project. `orchestration/definitions.py` reads the dbt manifest, so every dbt model becomes a Dagster asset and the whole chain from staging to marts is shown as one graph.
+- The job `daily_dbt_build` runs `dbt build`, which builds the models and runs the tests in dependency order. A failing test stops the models that depend on it.
+- A schedule runs the job every day at 06:00 Europe/Stockholm. Schedules start stopped and are turned on in the UI, so nothing runs against BigQuery by accident.
+- CI validates the Dagster definitions after `dbt parse`, so a change that breaks the asset graph fails the pull request.
+- Dagster was chosen over Airflow because it is built around data assets, which matches dbt models one to one and gives lineage without extra work, and because it runs locally with one command. A cron job or a scheduled GitHub Action could start `dbt build`, but would give no run history, lineage or per-model status.
+
+**Consequences:**
+- The first run from Dagster on 17 December succeeded: 23 models and their tests.
+- The raw tables are shown as source assets. Loading them (`ingestion/load_raw.py`) is not part of the Dagster graph, since the sandbox data is a static file loaded once.
+- The data in the sandbox does not change, so the schedule shows how the pipeline would run with a live flow rather than processing new data each day.
+- Dagster runs locally with `dagster dev`. Run history is kept in a temporary folder that is removed when Dagster stops, since `DAGSTER_HOME` is not set. A production setup would deploy Dagster on a server or Dagster+ with persistent storage, a service account and alerts on failed runs.
+- On Windows, Dagster does not capture the raw terminal output per step. dbt's events and logs are still shown in the UI.
