@@ -1,0 +1,6 @@
+# terraform.tfvars.example
+# Copy to terraform.tfvars (ignored by git) and fill in your own values:
+#   cp terraform.tfvars.example terraform.tfvars
+
+project_id        = "" # gcloud config get-value project
+github_repository = "" # owner/repo, e.g. christocar/Exam_job_aml-transaction-monitoring
