@@ -1,0 +1,73 @@
+# cd.yml - builds the dbt project in BigQuery when main changes (decision 019)
+# Logs in through Workload Identity Federation (decision 018), so no key file
+# exists anywhere. Off until the repository variable DBT_BUILD_ENABLED is true.
+name: CD
+
+on:
+  push:
+    branches: [main]
+    # Only changes that affect what dbt builds
+    paths:
+      - "transform/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/cd.yml"
+  workflow_dispatch: # a "Run workflow" button, for the first run and rebuilds
+
+permissions:
+  id-token: write # lets GitHub request the OIDC token that GCP accepts
+  contents: read
+
+# One build at a time: two merges in a row must not write the same tables at once
+concurrency:
+  group: dbt-build
+  cancel-in-progress: false
+
+jobs:
+  dbt-build:
+    name: dbt build in BigQuery
+    if: vars.DBT_BUILD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      # Exchanges GitHub's token for short-lived Google credentials. Only this
+      # repository's main branch is accepted (infra/terraform/ci_identity.tf).
+      - name: Log in to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install dependencies from lockfile
+        run: uv sync --locked
+
+      # Builds every model and runs every test in dependency order.
+      # The salt is the same secret value as in the local .env (decision 016),
+      # so the references match whether Dagster or GitHub builds.
+      - name: Run dbt build
+        working-directory: transform
+        env:
+          DBT_PSEUDONYM_SALT: ${{ secrets.DBT_PSEUDONYM_SALT }}
+        run: uv run dbt build
+
+      # run_results.json and manifest.json show exactly what was built and
+      # tested, also when the build fails
+      - name: Save dbt results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dbt-results
+          path: |
+            transform/target/run_results.json
+            transform/target/manifest.json
+          if-no-files-found: ignore
+          retention-days: 30
