@@ -1,0 +1,16 @@
+# Keep secrets, data and local tooling out of the Docker build context
+.env
+.env.*
+!.env.example
+data/
+.venv/
+.git/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.tmp_dagster_home_*/
+transform/target/
+transform/logs/
+infra/terraform/.terraform/
+infra/terraform/*.tfstate*
+infra/terraform/*.tfvars

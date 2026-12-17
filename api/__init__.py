@@ -1,0 +1,1 @@
+"""Read-only REST API over the pseudonymized AML marts (decision 021)."""

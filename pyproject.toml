@@ -15,11 +15,22 @@ dependencies = [
 ]
 
 [dependency-groups]
+api = [
+    "fastapi>=0.168.2",
+    "google-cloud-bigquery>=3.47.0",
+    "uvicorn>=0.58.0",
+]
 dev = [
     "dagster-webserver>=1.13.34",
+    "httpx2>=2.18.1",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
+
+[tool.uv]
+# The api group is installed by default too, so the API tests run locally
+# and in CI. The API image installs only the api group (api/Dockerfile).
+default-groups = ["dev", "api"]
 
 [tool.ruff]
 # Modules in dashboard/ are first-party code. Without this, import sorting
@@ -28,7 +39,7 @@ dev = [
 src = [".", "dashboard"]
 
 [tool.pytest.ini_options]
-# The dashboard modules are imported by name (as Streamlit runs them),
-# so dashboard/ is put on the import path for the tests.
-pythonpath = ["dashboard"]
+# The dashboard modules are imported by name (as Streamlit runs them), so
+# dashboard/ is on the import path. The repository root is too, for api.
+pythonpath = [".", "dashboard"]
 testpaths = ["tests"]
