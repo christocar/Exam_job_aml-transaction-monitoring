@@ -329,3 +329,26 @@ This log records key technical decisions, why they were made, and their conseque
 - The data in the sandbox does not change, so the schedule shows how the pipeline would run with a live flow rather than processing new data each day.
 - Dagster runs locally with `dagster dev`. Run history is kept in a temporary folder that is removed when Dagster stops, since `DAGSTER_HOME` is not set. A production setup would deploy Dagster on a server or Dagster+ with persistent storage, a service account and alerts on failed runs.
 - On Windows, Dagster does not capture the raw terminal output per step. dbt's events and logs are still shown in the UI.
+
+## 018 – Terraform manages the GCP infrastructure
+
+**Date:** 2026-12-17
+
+**Context:** The BigQuery datasets had been created by hand and by dbt. Nothing described them in code, so a rebuild depended on remembering settings, and a pipeline in GitHub Actions would need credentials. In a bank, infrastructure is changed through reviewed code, not by hand.
+
+**Decision:**
+- Terraform in `infra/terraform/` manages the four datasets (`aml_raw`, `aml_staging`, `aml_warehouse`, `aml_marts`), the APIs the platform needs, the `dbt-ci` service account and Workload Identity Federation for GitHub Actions.
+- Versions are pinned: Terraform 1.9 or later and the Google provider `~> 8.0`. `.terraform.lock.hcl` is committed with checksums for Windows, Linux and macOS, and CI installs the provider with `-lockfile=readonly`.
+- Project-specific values (`project_id`, `github_repository`) have no default and are validated, so `plan` stops if one is missing or malformed. They live in the gitignored `terraform.tfvars`; `terraform.tfvars.example` is committed.
+- The existing datasets were taken over with `import` blocks in a one-time `imports.tf`, which was deleted after the first apply. Without it, the same code creates the datasets from scratch.
+- The datasets have `prevent_destroy` and `delete_contents_on_destroy = false`, so Terraform can never delete the platform's data. The sandbox's 60-day expiry is in `ignore_changes`, since the sandbox sets it.
+- GitHub Actions logs in without a key file. Workload Identity Federation accepts only OIDC tokens from this repository's `main` branch, and the run then acts as `dbt-ci`. That account can read `aml_raw`, write the three dbt datasets and run query jobs, and nothing else.
+- Every change is applied from a saved plan (`plan -out=tfplan`, then `apply tfplan`), and a plan with anything to destroy or replace is stopped and reviewed.
+- CI checks formatting and validates the configuration without credentials or state.
+
+**Consequences:**
+- The takeover changed only descriptions and labels: 4 imported, 4 changed, 0 destroyed. The identity setup added 14 resources. A plan afterwards shows no changes.
+- The first plan ran on a 32-bit Terraform build, which wrapped the 60-day expiry (5,184,000,000 ms) to 889,032,704 ms, about 10 days. Applying with it could have given new tables a 10-day lifetime. Terraform was replaced with the 64-bit build before anything was applied, and the guide requires it.
+- The state file is local and gitignored. It is the only record of what Terraform manages, so it must be backed up. A production setup would keep state in a versioned Cloud Storage bucket with locking, which the sandbox does not offer.
+- A deleted Workload Identity pool keeps its id for 30 days, so recreating it within that time needs a new id.
+- `docs/infrastructure.md` describes setup, the plan and apply routine, and troubleshooting.

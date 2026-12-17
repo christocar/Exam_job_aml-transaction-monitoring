@@ -253,3 +253,7 @@ transform/.user.yml
 # Dagster (local run history and logs from `dagster dev`)
 .tmp_dagster_home_*/
 .dagster/
+
+# Terraform variables hold project-specific values (keep the .example tracked)
+*.tfvars
+!*.tfvars.example

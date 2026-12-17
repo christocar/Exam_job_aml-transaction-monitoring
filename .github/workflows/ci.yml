@@ -44,4 +44,33 @@ jobs:
       # just wrote, so a change that breaks the asset graph fails the PR.
       - name: Validate Dagster definitions
         run: uv run dagster definitions validate -f orchestration/definitions.py
-        
+
+  terraform:
+    name: Terraform format and validation
+    runs-on: ubuntu-latest
+
+    # Checks the code only. It never logs in to GCP and never sees state.
+    defaults:
+      run:
+        working-directory: infra/terraform
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+
+      # -backend=false: no state, no credentials. -lockfile=readonly fails
+      # if the provider does not match the committed .terraform.lock.hcl.
+      - name: Install the locked provider
+        run: terraform init -backend=false -lockfile=readonly
+
+      - name: Validate configuration
+        run: terraform validate
