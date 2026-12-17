@@ -78,16 +78,18 @@ def sidebar_filters(risk: pd.DataFrame, c: dict, lang: str) -> pd.DataFrame:
     # Options are language-independent codes, so selections survive a language switch.
     selected_levels = st.sidebar.multiselect(
         c["filter_level"], list(levels),
-        format_func=levels.get, key="filter_levels",
+        format_func=levels.get, key="filter_levels", placeholder=c["filter_placeholder"],
     )
     selected_rules = st.sidebar.multiselect(
         c["filter_rule"], list(fmt.RULES),
         format_func=lambda col: fmt.RULES[col]["label"][lang], key="filter_rules",
+        placeholder=c["filter_placeholder"],
     )
     entity_types = st.sidebar.multiselect(
         c["filter_entity"], sorted(risk["entity_type"].unique()),
         format_func=lambda value: fmt.entity_type_label(value, lang),
         help=c["filter_entity_help"], key="filter_entities",
+        placeholder=c["filter_entity_placeholder"],
     )
     bank_search = st.sidebar.text_input(c["filter_bank"], key="filter_bank")
 

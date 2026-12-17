@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: account_activity
+    description: >
+      One row per account with its number of transactions in and out (no
+      self-transfers, no exact duplicates) and is_hub for accounts with at least
+      var('hub_min_transactions') transactions. Hub accounts are evaluated and
+      shown separately (decision 015).
+    columns:
+      - name: account_key
+        description: "Account. Joins to dim_accounts."
+        data_tests:
+          - not_null
+          - unique
+      - name: transaction_count
+        description: "Transactions in and out of the account."
+        data_tests:
+          - not_null
+      - name: is_hub
+        description: "True for accounts with var('hub_min_transactions') transactions or more."
+        data_tests:
+          - not_null

@@ -32,9 +32,15 @@ def render(
 
     st.subheader(c["status_header"])
     counts = risk["risk_level"].value_counts()
-    labels = [c["metric_flagged"], c["metric_high"], c["metric_medium"], c["metric_low"]]
-    values = [len(risk), counts.get("High", 0), counts.get("Medium", 0), counts.get("Low", 0)]
-    for column, label, value in zip(st.columns(4), labels, values):
+    labels = [c["metric_flagged"], c["metric_high"], c["metric_medium"], c["metric_low"], c["metric_hub"]]
+    values = [
+        len(risk),
+        counts.get("High", 0),
+        counts.get("Medium", 0),
+        counts.get("Low", 0),
+        counts.get("Hub", 0),
+    ]
+    for column, label, value in zip(st.columns(5), labels, values):
         column.metric(label, fmt.fmt_int(int(value), lang), border=True)
 
     st.subheader(c["combo_header"])
@@ -143,4 +149,3 @@ def _threshold_slider(c: dict, lang: str, sensitivity: pd.DataFrame) -> None:
     )
     st.line_chart(chart, color=[ui.DATA_GREY, ui.GREEN])
     st.caption(c["slider_chart_caption"])
-    

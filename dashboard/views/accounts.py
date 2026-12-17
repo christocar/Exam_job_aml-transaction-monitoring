@@ -19,15 +19,17 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
     ui.type_pills(c, lang, entity_types)
 
     counts = filtered["risk_level"].value_counts()
-    expected_cases = filtered["expected_hit_rate"].sum()
+    # Hub accounts have no expected hit rate, so they do not add to the likely cases.
+    expected_cases = filtered["expected_hit_rate"].sum(skipna=True)
     summary_values = [
         len(filtered),
         round(expected_cases),
         counts.get("High", 0),
         counts.get("Medium", 0),
         counts.get("Low", 0),
+        counts.get("Hub", 0),
     ]
-    for index, (column, label, value) in enumerate(zip(st.columns(5), c["accounts_summary"], summary_values)):
+    for index, (column, label, value) in enumerate(zip(st.columns(6), c["accounts_summary"], summary_values)):
         # The second metric is an estimate, so it gets an explanation.
         help_text = c["accounts_expected_help"] if index == 1 else None
         column.metric(label, fmt.fmt_int(int(value), lang), help=help_text, border=True)
@@ -76,8 +78,10 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
         selection_mode="single-row",
         column_config={
             cols["priority"]: st.column_config.NumberColumn(cols["priority"], help=c["accounts_help"]["priority"]),
-            cols["hit_rate"]: st.column_config.NumberColumn(
-                cols["hit_rate"], help=c["accounts_help"]["hit_rate"], format="%d %%",
+            # A progress bar leaves the cell empty for hub accounts, which have no hit rate.
+            cols["hit_rate"]: st.column_config.ProgressColumn(
+                cols["hit_rate"], help=c["accounts_help"]["hit_rate"],
+                min_value=0, max_value=100, format="%d %%", color=ui.DATA_GREY,
             ),
             cols["reasons"]: st.column_config.ListColumn(cols["reasons"], width="large"),
             cols["receivers"]: st.column_config.ProgressColumn(

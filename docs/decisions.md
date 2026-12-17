@@ -269,3 +269,24 @@ This log records key technical decisions, why they were made, and their conseque
 - The data is synthetic and covers only 18 days. Real cycles may last longer, so a live system would need to test longer windows on its own history.
 - The 14-day run also created a combination with a single account (all three rules, precision 100 %). A minimum group size before a combination can count as High would make the risk levels more robust.
 - Catching more laundering is better done with combinations of rules, time windows for how fast money moves, and longer cycles (4 or more hops, for example with a graph database) than by lowering thresholds.
+---
+
+## 015 – Hub accounts are evaluated and shown separately
+
+**Date:** 2026-12-17
+
+**Context:** An account counts as involved in laundering if at least one of its transactions is labelled as laundering (decision 013). A check of the 45 High accounts showed two very different groups among the 35 fan-out + fan-in accounts: 15 accounts with 6,468 to 169,756 transactions each, of which only about 0.1 % were laundering (about the same share as in the whole dataset), and 20 small accounts where often 30–70 % of the transactions were laundering. An account with that many transactions touches at least one laundering transaction by chance, so the 15 large accounts inflated the hit rate. The largest of them also sends single transfers of up to USD 1.6 billion, which the raw source file confirms: it behaves like a payment hub or clearing account in IBM's simulation, not like an ordinary customer.
+
+**Decision:**
+- `account_activity` counts each account's transactions (same filters as the rules) and marks accounts with at least `hub_min_transactions` (1,000) transactions as hubs.
+- The limit is set from the distribution of all 422,734 accounts, not from the labels: the median account has 10 transactions, the 99th percentile 116 and the 99.9th percentile 180. Exactly 15 accounts have more than 1,000, and the smallest of them has 6,468, so the limit falls in a wide gap.
+- `rule_combination_evaluation` leaves hub accounts out.
+- `mart_account_risk` gives hub accounts the level `Hub`, no expected hit rate and the last places in the work list. The dashboard shows them as "Navkonto" with their number of transactions instead of a hit rate.
+- This follows how banks work: customers are divided into segments, and large customers and payment processors are monitored with other rules and thresholds than ordinary accounts.
+
+**Consequences:**
+- Fan-out + fan-in: 20 accounts, 16 laundering, precision 80.0 % (was 35 accounts, 31 laundering, 88.6 %). The combination is still by far the strongest signal, now measured on accounts where the signal means something.
+- Risk levels: High 30 (was 45), Medium 8,156, Low 5,211, Hub 15. The other combinations are unchanged, since they had no hub accounts.
+- The rule-level figures in `rule_evaluation` and `rule_threshold_sensitivity` still include hub accounts. They describe each rule on its own, and the hubs are 15 of 13,412 flagged accounts.
+- The amount KPI in the account review shows the median instead of the sum, since a few huge transfers dominate the sum for hub accounts.
+- Hub accounts would need their own monitoring, for example rules based on changes in their normal volume over time. That is outside the scope of this project.

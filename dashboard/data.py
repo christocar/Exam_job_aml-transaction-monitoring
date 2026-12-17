@@ -50,6 +50,8 @@ def load_account_risk() -> pd.DataFrame:
             risk_level,
             rule_combination,
             expected_hit_rate,
+            transaction_count,
+            is_hub,
             priority_rank
         from `{MARTS}.mart_account_risk`
         order by priority_rank

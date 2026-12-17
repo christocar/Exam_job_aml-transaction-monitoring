@@ -4,7 +4,8 @@ models:
   - name: rule_combination_evaluation
     description: >
       One row per combination of detection rules (for example FAN-IN+CYCLE).
-      Precision and lift per combination, measured against ground_truth_accounts.
+      Precision and lift per combination, measured against ground_truth_accounts,
+      for ordinary accounts only (hub accounts are left out, decision 015).
       Used as the expected hit rate and risk level in mart_account_risk. Measured in-sample
       (decision 013).
     columns:

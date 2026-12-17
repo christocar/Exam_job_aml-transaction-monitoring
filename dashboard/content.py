@@ -47,6 +47,9 @@ SV = {
     "filter_entity": "Typ av kontoinnehavare",
     "filter_entity_help": "Se fliken Om datan för förklaringar av typerna.",
     "filter_bank": "Bank (sök på namn)",
+    # Streamlit's own placeholder is English, so the filters get their own text.
+    "filter_placeholder": "Välj ett eller flera",
+    "filter_entity_placeholder": "Alla typer",
     # ---------- Start ----------
     "start_header": "Varför behövs transaktionsövervakning?",
     "start_lead": "Penningtvätt gör brottspengar till pengar som ser lagliga ut. Det här verktyget "
@@ -171,6 +174,9 @@ SV = {
     "**Hög:** minst 50 av 100 var inblandade. Granska först.\n\n"
     "**Medel:** 5–50 av 100.\n\n"
     "**Låg:** färre än 5 av 100. Flaggat, men kan vänta.\n\n"
+    "**Navkonto:** ett konto med över 1 000 transaktioner, som en betalningsförmedlare. Med så många "
+    "transaktioner rör kontot nästan alltid någon tvättransaktion av en slump, så träffsäkerheten säger "
+    "inget. Navkonton granskas med andra metoder och ligger sist i listan.\n\n"
     "En flaggning är en signal att granska kontot, inte ett bevis på brott.",
     "looking_for": "Vad letar vi efter?",
     "why_suspicious": "Varför är det misstänkt?",
@@ -179,10 +185,11 @@ SV = {
     "metric_high": "Hög risk, granska först",
     "metric_medium": "Medelrisk",
     "metric_low": "Låg risk",
+    "metric_hub": "Navkonton",
     "combo_header": "Vilka kombinationer träffar bäst?",
     "combo_caption": "Varje konto räknas en gång, efter vilken kombination av regler som slog till. "
     "Risknivån följer av hur ofta kombinationen var penningtvätt. Som jämförelse är ungefär 1 av 80 "
-    "konton i hela datan inblandat. Små grupper ger osäkrare siffror.",
+    "konton i hela datan inblandat. Navkonton är inte med. Små grupper ger osäkrare siffror.",
     "combo_cols": ["Kombination", "Flaggade konton", "Inblandade i penningtvätt", "Bättre än att gissa", "Risknivå"],
     "slider_header": "Hur bra är varje regel?",
     "slider_intro": "Reglaget står på dagens tröskel och visar hur många konton regeln flaggar, hur ofta "
@@ -208,7 +215,7 @@ SV = {
     "slider_chart_caption": "Träffsäkerhet och andel hittade kända fall, i procent, för varje tröskel.",
     "slider_chart_series": ["Träffsäkerhet (%)", "Hittade kända fall (%)"],
     # ---------- Flagged accounts ----------
-    "accounts_summary": ["Konton i urvalet", "Troliga fall", "Hög risk", "Medelrisk", "Låg risk"],
+    "accounts_summary": ["Konton i urvalet", "Troliga fall", "Hög risk", "Medelrisk", "Låg risk", "Navkonton"],
     "accounts_expected_help": "Summan av träffsäkerheten för kontona i urvalet: ungefär så många av dem "
     "kan väntas vara inblandade i penningtvätt.",
     "accounts_hint": "Kontona visas i prioritetsordning: högst förväntad träffsäkerhet först. "
@@ -240,6 +247,7 @@ SV = {
     "select_account": "Välj konto",
     "select_account_help": "Skriv för att söka på risknivå, typ, bank eller anledning. Listan är i prioritetsordning.",
     "detail_hit_rate": "{n} av 100 liknande konton var inblandade",
+    "detail_hub": "{n} transaktioner på 18 dagar · granskas med andra metoder",
     "type_pills_label": "Typ av kontoinnehavare",
     "type_pills_help": "Välj en eller flera typer. Inget val visar alla. Samma filter som i sidopanelen.",
     "detail_metrics": ["Risknivå", "Bank", "Typ", "Innehavare"],
@@ -371,6 +379,13 @@ SV = {
             ("Reglerna ser på antal motparter och kedjor, inte på hur stora beloppen är.\n\n"
             "**Förbättring:** beloppsregler, till exempel många betalningar strax under en gräns."),
         ),
+        (
+            "hub",
+            "Navkonton",
+            ("15 konton har 6 500–170 000 transaktioner och beter sig som betalningsförmedlare, med "
+            "belopp på upp till 1,6 miljarder dollar per transaktion. De utvärderas för sig.\n\n"
+            "**Förbättring:** egna regler och trösklar för stora kunder, som banker gör med kundsegment."),
+        ),
     ],
 }
 
@@ -395,6 +410,9 @@ EN = {
     "filter_entity": "Type of account holder",
     "filter_entity_help": "See the tab About the data for explanations of the types.",
     "filter_bank": "Bank (search by name)",
+    # Streamlit's own placeholder is English, so the filters get their own text.
+    "filter_placeholder": "Choose one or more",
+    "filter_entity_placeholder": "All types",
     # ---------- Start ----------
     "start_header": "Why is transaction monitoring needed?",
     "start_lead": "Money laundering turns criminal money into money that looks legal. This tool "
@@ -519,6 +537,9 @@ EN = {
     "**High:** at least 50 in 100 were involved. Review first.\n\n"
     "**Medium:** 5–50 in 100.\n\n"
     "**Low:** fewer than 5 in 100. Flagged, but can wait.\n\n"
+    "**Hub account:** an account with more than 1,000 transactions, like a payment processor. With that "
+    "many transactions it almost always touches some laundering transaction by chance, so a hit rate "
+    "says nothing. Hub accounts need other review methods and come last in the list.\n\n"
     "A flag is a signal to review the account, not proof of a crime.",
     "looking_for": "What are we looking for?",
     "why_suspicious": "Why is it suspicious?",
@@ -527,10 +548,11 @@ EN = {
     "metric_high": "High risk, review first",
     "metric_medium": "Medium risk",
     "metric_low": "Low risk",
+    "metric_hub": "Hub accounts",
     "combo_header": "Which combinations hit best?",
     "combo_caption": "Each account is counted once, by the combination of rules that was triggered. "
     "The risk level follows from how often the combination was laundering. For comparison, about 1 in "
-    "80 accounts in the whole dataset is involved. Small groups give less certain figures.",
+    "80 accounts in the whole dataset is involved. Hub accounts are not included. Small groups give less certain figures.",
     "combo_cols": ["Combination", "Flagged accounts", "Involved in laundering", "Better than guessing", "Risk level"],
     "slider_header": "How good is each rule?",
     "slider_intro": "The slider starts at today's threshold and shows how many accounts the rule flags, "
@@ -556,7 +578,7 @@ EN = {
     "slider_chart_caption": "Hit rate and share of known cases found, in percent, for each threshold.",
     "slider_chart_series": ["Hit rate (%)", "Finds of known cases (%)"],
     # ---------- Flagged accounts ----------
-    "accounts_summary": ["Accounts in selection", "Likely cases", "High risk", "Medium risk", "Low risk"],
+    "accounts_summary": ["Accounts in selection", "Likely cases", "High risk", "Medium risk", "Low risk", "Hub accounts"],
     "accounts_expected_help": "The sum of the hit rates of the accounts in the selection: about this many "
     "of them can be expected to be involved in money laundering.",
     "accounts_hint": "Accounts are shown in priority order: highest expected hit rate first. "
@@ -588,6 +610,7 @@ EN = {
     "select_account": "Choose an account",
     "select_account_help": "Type to search by risk level, type, bank or reason. The list is in priority order.",
     "detail_hit_rate": "{n} in 100 similar accounts were involved",
+    "detail_hub": "{n} transactions in 18 days · needs other review methods",
     "type_pills_label": "Type of account holder",
     "type_pills_help": "Choose one or more types. No choice shows all. Same filter as in the sidebar.",
     "detail_metrics": ["Risk level", "Bank", "Type", "Holder"],
@@ -718,6 +741,13 @@ EN = {
             "Amounts are ignored",
             ("The rules look at counterparties and chains, not at the size of the amounts.\n\n"
             "**Improvement:** amount rules, for example many payments just below a threshold."),
+        ),
+        (
+            "hub",
+            "Hub accounts",
+            ("15 accounts have 6,500–170,000 transactions and behave like payment processors, with "
+            "amounts of up to USD 1.6 billion per transaction. They are evaluated separately.\n\n"
+            "**Improvement:** own rules and thresholds for large customers, as banks do with customer segments."),
         ),
     ],
 }

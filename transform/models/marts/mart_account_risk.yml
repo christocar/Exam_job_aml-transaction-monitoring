@@ -65,12 +65,12 @@ models:
       - name: risk_level
         description: >
           High, Medium or Low: the risk level of the account's rule combination
-          in rule_combination_evaluation.
+          in rule_combination_evaluation. Hub for hub accounts (decision 015).
         data_tests:
           - not_null
           - accepted_values:
               arguments:
-                values: ["High", "Medium", "Low"]
+                values: ["High", "Medium", "Low", "Hub"]
       - name: rule_combination
         description: "Triggered rules joined with '+'. Joins to rule_combination_evaluation."
         data_tests:
@@ -79,15 +79,28 @@ models:
               arguments:
                 to: ref('rule_combination_evaluation')
                 field: rule_combination
+              config:
+                where: "not is_hub"
       - name: expected_hit_rate
         description: >
           Measured share of accounts with the same rule combination that were involved
-          in laundering (0-1). Measured in-sample (decision 013).
+          in laundering (0-1). Measured in-sample (decision 013). Null for hub
+          accounts (decision 015).
         data_tests:
-          - not_null
+          - not_null:
+              config:
+                where: "not is_hub"
       - name: priority_rank
         description: "Position in the work list. 1 is reviewed first."
         data_tests:
           - not_null
           - unique
           
+      - name: transaction_count
+        description: "Transactions in and out of the account (account_activity)."
+        data_tests:
+          - not_null
+      - name: is_hub
+        description: "True for payment hub accounts (account_activity, decision 015)."
+        data_tests:
+          - not_null
