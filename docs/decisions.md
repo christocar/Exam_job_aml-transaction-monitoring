@@ -389,3 +389,27 @@ This log records key technical decisions, why they were made, and their conseque
 - The first `full_rebuild` on 17 December succeeded in 4 minutes: 26 assets and 196 dbt test checks. `aml_raw/transactions` holds 5,078,345 rows, the full HI-Small file.
 - The reload also reset the sandbox's 60-day expiry, so the data now lasts until mid-February.
 - The raw load needs the source files in `data/raw` (gitignored), so it runs locally and not in GitHub Actions. The CD workflow (decision 019) builds dbt from the raw tables already in BigQuery.
+
+## 021 – A read-only API behind the Kong gateway
+
+**Date:** 2026-12-17
+
+**Context:** The dashboard serves handlers, but in a bank other systems also need the work list, for example a case management tool that opens an investigation for each high-risk account. Giving such systems direct BigQuery access would spread credentials, expose every column in the marts, including the internal account key with the real account number, and leave no central place to control who calls how often. An API gateway in front of a small API is the standard way to solve this.
+
+**Decision:**
+- **FastAPI** (`api/`) serves three read-only endpoints: the work list (`/v1/accounts`, filtered and paged in priority order), one account by its pseudonymized reference (`/v1/accounts/{account_ref}`) and the hit rate per rule combination (`/v1/rule-combinations`).
+- Responses are validated against Pydantic models that contain only pseudonymized or masked fields. `account_key`, holder names and the laundering labels are never returned, and a test checks it. All queries are parameterized, and `account_ref` must match `ACC-` and 12 hex characters before any query runs.
+- **Kong 3.9** (the open-source image) runs DB-less from `gateway/kong.template.yml`:
+  - `key-auth` requires a key in the `apikey` header and removes it before the request reaches the API.
+  - `rate-limiting` allows 60 requests a minute per consumer.
+  - `correlation-id` adds an `X-Request-ID` to every request and response.
+  - The Admin API is turned off, so the configuration only changes through the file in Git.
+- **Docker Compose** runs the API, Kong and a one-shot step that writes the API key from `.env` into Kong's configuration. Kong does not support secret references for key-auth credentials, so the key is substituted at startup and never committed.
+- Only Kong is published, and only on `127.0.0.1:8000`. The API is reachable only inside the Docker network, so every request passes the gateway.
+- The API image installs only the `api` dependency group from `uv.lock` (FastAPI, Uvicorn, the BigQuery client), runs as an unprivileged user and has a health check. The local gcloud login is mounted read-only and never copied into the image.
+- The dashboard keeps reading BigQuery directly. It needs many aggregated views that would each need an endpoint, and it already shows only pseudonymized data.
+
+**Consequences:**
+- Tested on 17 December: without a key and with a wrong key Kong answers 401; with the key the work list comes back with 30 high-risk accounts and no `account_key`; responses carry `X-Request-ID` and `RateLimit-Remaining`; the API cannot be reached on port 8080 from the host.
+- 12 API tests run in CI with an in-memory repository, so they need no BigQuery access. A new CI job validates the compose file and Kong's configuration, builds the image and checks `/health`.
+- The gateway runs locally only. The BigQuery sandbox has no billing account, so Cloud Run is not available. A production setup would run Kong and the API in the cloud with TLS, a service account instead of a user login, keys per consumer from a secret manager and access logs shipped to monitoring.

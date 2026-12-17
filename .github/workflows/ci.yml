@@ -74,3 +74,40 @@ jobs:
 
       - name: Validate configuration
         run: terraform validate
+  api-gateway:
+    name: API image and gateway configuration
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      # Placeholders only: compose needs the variables to resolve the file,
+      # and nothing is started.
+      - name: Validate docker-compose.yml
+        env:
+          KONG_API_KEY: ci-placeholder
+          GCP_ADC_FILE: /dev/null
+        run: docker compose config --quiet
+
+      - name: Validate Kong configuration
+        run: >
+          docker run --rm
+          -e KONG_DATABASE=off
+          -v "$PWD/gateway:/gateway:ro"
+          kong:3.9.4
+          kong config parse /gateway/kong.template.yml
+
+      - name: Build API image
+        run: docker build --file api/Dockerfile --tag aml-api:ci .
+
+      # Starts the image on its own and checks /health, which needs no BigQuery
+      - name: Smoke test API image
+        run: |
+          docker run --detach --name aml-api --publish 8080:8080 aml-api:ci
+          for i in $(seq 1 20); do
+            curl --silent --fail http://localhost:8080/health && exit 0
+            sleep 1
+          done
+          docker logs aml-api
+          exit 1

@@ -1,0 +1,44 @@
+# kong.template.yml - Kong declarative configuration (decision 021)
+# Kong runs DB-less: this file is the whole configuration.
+# __KONG_API_KEY__ is replaced at startup with KONG_API_KEY from .env
+# (docker-compose.yml, service kong-config), so the key is never committed.
+
+_format_version: "3.0"
+
+services:
+  - name: aml-api
+    url: http://api:8080
+    routes:
+      - name: aml-api-v1
+        paths:
+          - /v1
+        strip_path: false
+        methods:
+          - GET
+    plugins:
+      # Every request needs a valid key in the apikey header. The key is
+      # removed before the request reaches the API.
+      - name: key-auth
+        config:
+          key_names:
+            - apikey
+          hide_credentials: true
+      # At most 60 requests a minute per consumer
+      - name: rate-limiting
+        config:
+          minute: 60
+          limit_by: consumer
+          policy: local
+      # A request ID on every request and response, for tracing
+      - name: correlation-id
+        config:
+          header_name: X-Request-ID
+          generator: uuid
+          echo_downstream: true
+
+consumers:
+  # The system that reads the work list, for example a case management tool
+  - username: case-management
+    keyauth_credentials:
+      - key: __KONG_API_KEY__
+      

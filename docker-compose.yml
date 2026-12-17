@@ -1,0 +1,61 @@
+# docker-compose.yml - the API behind the Kong gateway, locally (decision 021)
+#
+#   client -> Kong :8000 (API key, rate limit, request ID) -> api :8080 -> BigQuery
+#
+# Only Kong is published, and only on localhost. The API is reachable only
+# inside this network, so every request has to pass the gateway.
+#
+# Needs in .env: KONG_API_KEY and GCP_ADC_FILE (see .env.example).
+# Start:  docker compose up --build -d
+# Stop:   docker compose down
+
+name: aml-monitoring
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-aml-monitoring-christocar}
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/adc.json
+    volumes:
+      # The local gcloud login, read-only. Never copied into the image.
+      - ${GCP_ADC_FILE:?Set GCP_ADC_FILE in .env}:/secrets/adc.json:ro
+    expose:
+      - "8080"
+
+  # Writes Kong's configuration with the API key from .env, then exits
+  kong-config:
+    image: busybox:1.37
+    environment:
+      KONG_API_KEY: ${KONG_API_KEY:?Set KONG_API_KEY in .env}
+    command: >
+      sh -c 'sed "s|__KONG_API_KEY__|$$KONG_API_KEY|" /template/kong.template.yml > /config/kong.yml'
+    volumes:
+      - ./gateway/kong.template.yml:/template/kong.template.yml:ro
+      - kong-config:/config
+
+  kong:
+    image: kong:3.9.4
+    depends_on:
+      kong-config:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /config/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      # No Admin API: the configuration only changes through kong.template.yml
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - kong-config:/config:ro
+
+volumes:
+  kong-config:
+  
