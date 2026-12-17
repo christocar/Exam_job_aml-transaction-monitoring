@@ -5,6 +5,8 @@ description = "End-to-end data platform for detecting suspicious money-launderin
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "dagster>=1.13.34",
+    "dagster-dbt>=0.29.34",
     "db-dtypes>=1.9.0",
     "dbt-bigquery>=1.12.4",
     "google-cloud-bigquery>=3.47.0",
@@ -14,6 +16,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "dagster-webserver>=1.13.34",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]

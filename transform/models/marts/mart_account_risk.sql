@@ -14,10 +14,12 @@
     Personal data is pseudonymized: the holder name is dropped, holder
     and account get salted SHA-256 references, and the account number
     is masked. The salt is read from the DBT_PSEUDONYM_SALT environment
-    variable; the default is for local development only.
+    variable (kept in the gitignored .env file) and has no default: dbt
+    stops with an error if it is missing, so the references can never be
+    built with a salt that is public in the code (decision 016).
 #}
 
-{% set salt = env_var('DBT_PSEUDONYM_SALT', 'local-dev-salt') %}
+{% set salt = env_var('DBT_PSEUDONYM_SALT') %}
 
 with fan_out as (
 
