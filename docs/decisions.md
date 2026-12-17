@@ -352,3 +352,23 @@ This log records key technical decisions, why they were made, and their conseque
 - The state file is local and gitignored. It is the only record of what Terraform manages, so it must be backed up. A production setup would keep state in a versioned Cloud Storage bucket with locking, which the sandbox does not offer.
 - A deleted Workload Identity pool keeps its id for 30 days, so recreating it within that time needs a new id.
 - `docs/infrastructure.md` describes setup, the plan and apply routine, and troubleshooting.
+
+## 019 – GitHub Actions builds dbt in BigQuery when main changes
+
+**Date:** 2026-12-17
+
+**Context:** After decision 017, Dagster runs `dbt build` on a schedule, but only on the developer's computer. A merge to `main` changed the code without changing the tables, so the tables could lag behind the code until someone ran a build by hand.
+
+**Decision:**
+- `.github/workflows/cd.yml` runs `dbt build` (all models and tests) in BigQuery on every push to `main` that touches `transform/`, the Python dependencies or the workflow itself. A "Run workflow" button allows manual runs, for the first run and rebuilds.
+- The run logs in through Workload Identity Federation as `dbt-ci` (decision 018). No key file exists, and only `main` is accepted, so pull requests cannot reach the data.
+- The workflow is off until the repository variable `DBT_BUILD_ENABLED` is `true`, the same pattern as the deploy switch in earlier projects.
+- `concurrency` allows one build at a time, so two merges in a row cannot write the same tables at once.
+- The salt comes from the GitHub secret `DBT_PSEUDONYM_SALT`, with the same value as the local `.env`, so references are identical whether Dagster or GitHub builds.
+- dbt's `run_results.json` and `manifest.json` are saved as a run artifact for 30 days, also when the build fails.
+
+**Consequences:**
+- The tables follow `main`: every merged dbt change is built and tested in BigQuery within minutes, and a failing test shows as a red run on the commit.
+- The salt now exists in two places, `.env` and GitHub secrets. Both must be changed together, or the references will switch between builds.
+- Dagster stays for local runs and the daily schedule. Both run the same `dbt build`, so a run from either gives the same tables.
+- Pull requests are still checked without credentials (`dbt parse`). A production setup would also build each pull request in a separate dataset before merge, which the sandbox's storage limit makes impractical here.

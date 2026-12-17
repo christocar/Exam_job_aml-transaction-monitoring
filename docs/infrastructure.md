@@ -71,11 +71,31 @@ terraform output
 
 CI checks the Terraform code on every pull request (`fmt -check`, `init -lockfile=readonly`, `validate`). It never logs in to GCP and never sees state.
 
+## Building dbt from GitHub Actions
+
+`.github/workflows/cd.yml` runs `dbt build` in BigQuery when `main` changes (decision 019). It is off until it is turned on.
+
+**Turn it on (once):** in GitHub, go to **Settings → Secrets and variables → Actions**.
+
+| Type | Name | Value |
+|---|---|---|
+| Variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `terraform output -raw workload_identity_provider` |
+| Variable | `GCP_SERVICE_ACCOUNT` | `terraform output -raw service_account` |
+| Secret | `DBT_PSEUDONYM_SALT` | The value in the local `.env` |
+| Variable | `DBT_BUILD_ENABLED` | `true` |
+
+The salt must be identical in `.env` and in the secret. If it is ever changed, change both.
+
+**Run it by hand:** **Actions → CD → Run workflow** on `main`. Each run saves dbt's `run_results.json` and `manifest.json` as the artifact `dbt-results`.
+
+**Turn it off:** set `DBT_BUILD_ENABLED` to `false`.
+
 ## Troubleshooting
 
 - **`SERVICE_DISABLED` or "has not been used in project" right after an API was enabled:** Google needs a minute or two. Wait and run `plan -out=tfplan` and `apply tfplan` again; Terraform continues where it stopped.
 - **Large numbers look wrong in a plan** (for example `889032704` instead of `5184000000`, or a negative `creation_time`): Terraform is a 32-bit build. Install the 64-bit build, delete `.terraform/` and run `terraform init` again.
 - **The Workload Identity pool cannot be created after a destroy:** a deleted pool keeps its id for 30 days. Use a new `workload_identity_pool_id` or wait.
+- **The CD run fails at "Log in to Google Cloud":** check that both GCP variables are set exactly as in `terraform output`, and that the run is on `main`. Other branches are refused by design.
 - **CI fails on `-lockfile=readonly` after a provider upgrade:** update the lock file for all platforms and commit it:
 
 ```bash
