@@ -11,7 +11,9 @@ from google.cloud import bigquery
 PROJECT_ID = "aml-monitoring-christocar"
 DATASET_ID = "aml_raw"
 LOCATION = "EU"
-DATA_DIR = Path("data/raw")
+# Resolved from this file, so the loader works from any working directory
+# (by hand from the repository root, or from Dagster).
+DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
 
 TRANSACTION_COLUMNS = [
     "timestamp",
@@ -55,13 +57,15 @@ def string_schema(columns: list[str]) -> list[bigquery.SchemaField]:
     return [bigquery.SchemaField(col, "STRING") for col in columns]
 
 
-def verify_row_count(client: bigquery.Client, table_ref: str, expected: int) -> None:
+def verify_row_count(client: bigquery.Client, table_ref: str, expected: int) -> int:
+    """Fail if BigQuery holds a different number of rows than the source file."""
     loaded = client.get_table(table_ref).num_rows
     if loaded != expected:
         raise RuntimeError(
             f"Row count mismatch for {table_ref}: expected={expected:,}, bigquery={loaded:,}"
         )
     print(f"OK: {table_ref} loaded with {loaded:,} rows")
+    return loaded
 
 
 def count_data_rows(path: Path) -> int:
@@ -70,7 +74,8 @@ def count_data_rows(path: Path) -> int:
         return sum(1 for _ in f) - 1
 
 
-def load_csv_table(client: bigquery.Client, table_name: str, spec: dict) -> None:
+def load_csv_table(client: bigquery.Client, table_name: str, spec: dict) -> int:
+    """Load one CSV file into its raw table and return the verified row count."""
     path = DATA_DIR / spec["file"]
     table_ref = f"{PROJECT_ID}.{DATASET_ID}.{table_name}"
 
@@ -86,7 +91,7 @@ def load_csv_table(client: bigquery.Client, table_name: str, spec: dict) -> None
         job = client.load_table_from_file(f, table_ref, job_config=job_config)
     job.result()
 
-    verify_row_count(client, table_ref, count_data_rows(path))
+    return verify_row_count(client, table_ref, count_data_rows(path))
 
 
 def parse_patterns(path: Path) -> list[dict]:
@@ -141,7 +146,8 @@ def parse_patterns(path: Path) -> list[dict]:
     return rows
 
 
-def load_patterns(client: bigquery.Client) -> None:
+def load_patterns(client: bigquery.Client) -> int:
+    """Parse and load the patterns file and return the verified row count."""
     path = DATA_DIR / PATTERNS_FILE
     table_ref = f"{PROJECT_ID}.{DATASET_ID}.patterns"
     rows = parse_patterns(path)
@@ -155,7 +161,7 @@ def load_patterns(client: bigquery.Client) -> None:
     job = client.load_table_from_json(rows, table_ref, job_config=job_config)
     job.result()
 
-    verify_row_count(client, table_ref, len(rows))
+    return verify_row_count(client, table_ref, len(rows))
 
 
 def main() -> None:

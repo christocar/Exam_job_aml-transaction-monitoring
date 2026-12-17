@@ -372,3 +372,20 @@ This log records key technical decisions, why they were made, and their conseque
 - The salt now exists in two places, `.env` and GitHub secrets. Both must be changed together, or the references will switch between builds.
 - Dagster stays for local runs and the daily schedule. Both run the same `dbt build`, so a run from either gives the same tables.
 - Pull requests are still checked without credentials (`dbt parse`). A production setup would also build each pull request in a separate dataset before merge, which the sandbox's storage limit makes impractical here.
+
+## 020 – The raw load is part of the Dagster graph
+
+**Date:** 2026-12-17
+
+**Context:** After decision 017, Dagster showed the raw tables only as dbt sources. Loading them was a separate manual step (`ingestion/load_raw.py`), so a full rebuild meant running a script and then starting dbt, in the right order. The BigQuery sandbox deletes tables 60 days after they are created, so a full rebuild is a recurring task, not a one-off.
+
+**Decision:**
+- The three raw tables are Dagster assets in the group `raw`, with the same keys as the dbt source `aml_raw` (`aml_raw/transactions`, `aml_raw/accounts`, `aml_raw/patterns`). dagster-dbt links the staging models to them, so the graph runs from the source files to the marts.
+- The assets call the functions in `load_raw.py`, which keep the row count check against the source file (decision 006) and now return the verified count. Dagster shows it as `row_count` on each raw asset.
+- `load_raw.py` resolves `data/raw` from its own location, so it works by hand and from Dagster. Run by hand, it behaves as before.
+- A new job `full_rebuild` selects the raw group and everything downstream: it loads the raw tables and then runs `dbt build`. It is started by hand. The daily schedule still runs only `dbt build`, since the source files do not change.
+
+**Consequences:**
+- The first `full_rebuild` on 17 December succeeded in 4 minutes: 26 assets and 196 dbt test checks. `aml_raw/transactions` holds 5,078,345 rows, the full HI-Small file.
+- The reload also reset the sandbox's 60-day expiry, so the data now lasts until mid-February.
+- The raw load needs the source files in `data/raw` (gitignored), so it runs locally and not in GitHub Actions. The CD workflow (decision 019) builds dbt from the raw tables already in BigQuery.
