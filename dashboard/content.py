@@ -168,6 +168,9 @@ SV = {
     "cta_text": "Se vilka konton som flaggats och varför.",
     "cta_button": "Gå till översikten",
     # ---------- Overview ----------
+    "overview_header": "Hur bra fungerar reglerna?",
+    "overview_lead": "Här ser du vad reglerna letar efter, hur många konton som flaggats och hur ofta "
+    "varje regel och kombination av regler har rätt. Fäll ut en rubrik för att läsa mer.",
     "levels_expander": "Hur läser jag risknivåerna?",
     "levels_text": "Risknivån bygger på hur ofta konton med **samma kombination av regler** faktiskt "
     "var inblandade i penningtvätt i datan.\n\n"
@@ -215,6 +218,9 @@ SV = {
     "slider_chart_caption": "Träffsäkerhet och andel hittade kända fall, i procent, för varje tröskel.",
     "slider_chart_series": ["Träffsäkerhet (%)", "Hittade kända fall (%)"],
     # ---------- Flagged accounts ----------
+    "accounts_header": "Vilka konton bör granskas först?",
+    "accounts_lead": "Arbetslistan visar de flaggade kontona i prioritetsordning, med högst förväntad "
+    "träffsäkerhet först. Avgränsa urvalet med filtren och klicka på en rad för att granska kontot.",
     "accounts_summary": ["Konton i urvalet", "Troliga fall", "Hög risk", "Medelrisk", "Låg risk", "Navkonton"],
     "accounts_expected_help": "Summan av träffsäkerheten för kontona i urvalet: ungefär så många av dem "
     "kan väntas vara inblandade i penningtvätt.",
@@ -243,6 +249,9 @@ SV = {
     "download_label": "Ladda ner urvalet (CSV)",
     "download_file": "flaggade_konton.csv",
     # ---------- Account detail ----------
+    "detail_header": "Granska ett flaggat konto",
+    "detail_lead": "Välj ett konto för att se vilka regler som slog till, hur pengarna har rört sig och "
+    "vilka transaktioner som ligger bakom flaggningen. Fäll ut en rubrik för att läsa mer.",
     "no_match": "Inga konton matchar filtren.",
     "select_account": "Välj konto",
     "select_account_help": "Skriv för att söka på risknivå, typ, bank eller anledning. Listan är i prioritetsordning.",
@@ -293,6 +302,9 @@ SV = {
         "payment_format": "Betalsätt",
     },
     # ---------- About the data ----------
+    "about_header": "Om datan bakom verktyget",
+    "about_lead": "Datan är syntetisk och framtagen av IBM, men hanteras som riktig bankdata: "
+    "kontoinnehavare är pseudonymiserade och kontonummer maskerade. Fäll ut en rubrik för att läsa mer.",
     "source_header": "Var kommer datan ifrån?",
     "source_text": "Datan kommer från IBM:s dataset *Transactions for Anti Money Laundering*. "
     "Den är **syntetisk**: IBM har simulerat en värld med privatpersoner, företag och banker "
@@ -531,6 +543,9 @@ EN = {
     "cta_text": "See which accounts have been flagged and why.",
     "cta_button": "Go to the overview",
     # ---------- Overview ----------
+    "overview_header": "How well do the rules work?",
+    "overview_lead": "Here you can see what the rules look for, how many accounts have been flagged and "
+    "how often each rule and combination of rules is right. Open a heading to read more.",
     "levels_expander": "How do I read the risk levels?",
     "levels_text": "The risk level is based on how often accounts with **the same combination of rules** "
     "were actually involved in money laundering in the data.\n\n"
@@ -578,6 +593,9 @@ EN = {
     "slider_chart_caption": "Hit rate and share of known cases found, in percent, for each threshold.",
     "slider_chart_series": ["Hit rate (%)", "Finds of known cases (%)"],
     # ---------- Flagged accounts ----------
+    "accounts_header": "Which accounts should be reviewed first?",
+    "accounts_lead": "The work list shows the flagged accounts in priority order, with the highest "
+    "expected hit rate first. Narrow the selection with the filters and click a row to review the account.",
     "accounts_summary": ["Accounts in selection", "Likely cases", "High risk", "Medium risk", "Low risk", "Hub accounts"],
     "accounts_expected_help": "The sum of the hit rates of the accounts in the selection: about this many "
     "of them can be expected to be involved in money laundering.",
@@ -606,6 +624,9 @@ EN = {
     "download_label": "Download the selection (CSV)",
     "download_file": "flagged_accounts.csv",
     # ---------- Account detail ----------
+    "detail_header": "Review a flagged account",
+    "detail_lead": "Choose an account to see which rules were triggered, how the money moved and "
+    "which transactions are behind the flag. Open a heading to read more.",
     "no_match": "No accounts match the filters.",
     "select_account": "Choose an account",
     "select_account_help": "Type to search by risk level, type, bank or reason. The list is in priority order.",
@@ -656,6 +677,9 @@ EN = {
         "payment_format": "Payment format",
     },
     # ---------- About the data ----------
+    "about_header": "About the data behind the tool",
+    "about_lead": "The data is synthetic and created by IBM, but it is handled as real bank data: "
+    "account holders are pseudonymized and account numbers are masked. Open a heading to read more.",
     "source_header": "Where does the data come from?",
     "source_text": "The data comes from IBM's dataset *Transactions for Anti Money Laundering*. "
     "It is **synthetic**: IBM has simulated a world of individuals, companies and banks making "

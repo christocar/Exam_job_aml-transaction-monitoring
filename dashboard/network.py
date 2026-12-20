@@ -11,6 +11,12 @@ each side, and folds the rest into one summary box per side. The order on
 each side is: flagged links first, then most transactions, then the largest
 amount, and last the node number, so the same account always gives the same
 picture.
+
+In the picture, the direct counterparties on each side are drawn from top
+to bottom by number of transactions, most first, with the summary box
+last. Graphviz otherwise places nodes to minimize crossing lines, which
+gives an order that looks random. Accounts in the account's cycles are
+left to Graphviz, since their place depends on the chain.
 """
 
 from collections.abc import Callable
@@ -73,6 +79,33 @@ def _edge_style(is_flagged: bool) -> str:
     return f'color="{LINK_GREY}", fontcolor="{NODE_BORDER}", penwidth=1'
 
 
+def _side_order(edges: pd.DataFrame, side: str) -> list[int]:
+    """Node ids of the direct counterparties on one side, most transactions first.
+
+    ``side`` is "in" for senders and "out" for receivers. Accounts that are
+    in one of the account's cycles, or that both send and receive, are left
+    out: their place in the picture is decided by their other links.
+    """
+    touches_center = edges["src_is_center"] | edges["dst_is_center"]
+    cycle_links = edges[~touches_center]
+    cycle_nodes = set(cycle_links["src_id"]) | set(cycle_links["dst_id"])
+    senders = set(edges.loc[edges["dst_is_center"] & ~edges["src_is_center"], "src_id"])
+    receivers = set(edges.loc[edges["src_is_center"] & ~edges["dst_is_center"], "dst_id"])
+
+    if side == "in":
+        links, other_id, own = edges[edges["dst_is_center"] & ~edges["src_is_center"]], "src_id", senders - receivers
+    else:
+        links, other_id, own = edges[edges["src_is_center"] & ~edges["dst_is_center"]], "dst_id", receivers - senders
+    links = links[links[other_id].isin(own - cycle_nodes)]
+    per_node = links.groupby(other_id, as_index=False).agg(
+        transaction_count=("transaction_count", "sum"), sort_amount=("sort_amount", "max")
+    )
+    ranked = per_node.sort_values(
+        ["transaction_count", "sort_amount", other_id], ascending=[False, False, True]
+    )
+    return [int(node_id) for node_id in ranked[other_id]]
+
+
 def network_dot(
     edges: pd.DataFrame,
     center_label: str,
@@ -133,6 +166,14 @@ def network_dot(
         # No number on this arrow: the box itself states accounts and transactions.
         lines.append(f"  {src} -> {dst} [{_edge_style(summary['is_flagged'])}];")
 
+    # Fix the top-to-bottom order on each side with invisible links between
+    # the nodes of the same rank: most transactions first, summary box last.
+    for side in ("in", "out"):
+        chain = [f"n{node_id}" for node_id in _side_order(edges, side)]
+        if (hidden or {}).get(side) and center_id is not None:
+            chain.append(f"more_{side}")
+        if len(chain) > 1:
+            lines.append(f"  {{ rank=same; {' -> '.join(chain)} [style=invis]; }}")
+
     lines.append("}")
     return "\n".join(lines)
-    
