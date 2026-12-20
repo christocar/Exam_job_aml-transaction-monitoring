@@ -62,6 +62,17 @@ CSS = f"""
   box-shadow: 0 4px 12px rgba(16, 24, 20, 0.12);
   transform: translateY(-1px);
 }}
+/* Section headings are expanders: larger, bolder and with a green icon,
+   so that they read as headings and as something to click. */
+[data-testid="stExpander"] details {{
+  box-shadow: 0 1px 2px rgba(16, 24, 20, 0.06), 0 1px 3px rgba(16, 24, 20, 0.08);
+}}
+[data-testid="stExpander"] summary {{ padding-top: 0.9rem; padding-bottom: 0.9rem; }}
+[data-testid="stExpander"] summary p {{ font-size: 1.2rem; font-weight: 600; }}
+[data-testid="stExpander"] summary [data-testid="stIconMaterial"] {{
+  color: {GREEN}; font-size: 1.5rem;
+}}
+[data-testid="stExpander"] summary:hover p {{ color: {GREEN}; }}
 /* Captions: slightly darker grey for better contrast. */
 [data-testid="stCaptionContainer"] {{ color: #4F5652; opacity: 1; }}
 /* Selected filter values: light green chips instead of solid green. */
@@ -136,4 +147,3 @@ def type_pills(c: dict, lang: str, entity_types: list[str]) -> None:
         on_change=state.sync_entity_pills,
         help=c["type_pills_help"],
     )
-    

@@ -1,4 +1,8 @@
-"""Flagged accounts view: the work list for investigators."""
+"""Flagged accounts view: the work list for investigators.
+
+The title and lead text explain what the list is and how to use it.
+The view has no sections, so nothing is collapsed.
+"""
 
 from functools import partial
 
@@ -15,6 +19,9 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
 
     ``entity_types`` are all holder types in the data, for the type buttons.
     """
+    st.header(c["accounts_header"], anchor=False)
+    st.markdown(c["accounts_lead"])
+
     levels = fmt.RISK_LEVEL_LABELS[lang]
     ui.type_pills(c, lang, entity_types)
 
@@ -105,4 +112,3 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
         mime="text/csv",
         icon=":material/download:",
     )
-    

@@ -1,4 +1,9 @@
-"""Account detail view: why one account was flagged and its transactions."""
+"""Account detail view: why one account was flagged and its transactions.
+
+The title, the account choice, the risk badge and the key figures stay
+visible, so the user always sees which account is open. The sections
+below them sit in expanders.
+"""
 
 import pandas as pd
 import streamlit as st
@@ -15,6 +20,9 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
     ``entity_types`` are all holder types in the data, so the type buttons
     stay the same whatever is selected.
     """
+    st.header(c["detail_header"], anchor=False)
+    st.markdown(c["detail_lead"])
+
     ui.type_pills(c, lang, entity_types)
 
     if filtered.empty:
@@ -51,25 +59,25 @@ def render(c: dict, lang: str, filtered: pd.DataFrame, entity_types: list[str]) 
         column.metric(label, value, border=True)
     _flag_metrics(c, lang, row["account_key"])
 
-    st.subheader(c["reasons_header"])
-    for index, reason in enumerate(fmt.detailed_reasons(row, lang)):
-        with st.container(border=True, key=f"card_reason_{index}"):
-            st.markdown(f"#### {reason['title']}")
-            st.markdown(f"**{c['reason_what']}:** {reason['what']}")
-            st.markdown(f"**{c['reason_normal']}:** {reason['normal']}")
-            st.markdown(f"**{c['reason_why']}:** {reason['why']}")
+    with st.expander(c["reasons_header"], icon=":material/flag:"):
+        for index, reason in enumerate(fmt.detailed_reasons(row, lang)):
+            with st.container(border=True, key=f"card_reason_{index}"):
+                st.markdown(f"#### {reason['title']}")
+                st.markdown(f"**{c['reason_what']}:** {reason['what']}")
+                st.markdown(f"**{c['reason_normal']}:** {reason['normal']}")
+                st.markdown(f"**{c['reason_why']}:** {reason['why']}")
 
     _network(c, lang, row)
 
-    st.subheader(c["transactions_header"])
-    transactions = data.load_account_transactions(row["account_key"])
-    transactions["direction"] = transactions["direction"].map(fmt.DIRECTION_LABELS[lang])
-    st.caption(c["transactions_caption"].format(n=fmt.fmt_int(len(transactions), lang)))
-    st.dataframe(
-        transactions.rename(columns=c["transaction_cols"]),
-        hide_index=True,
-        width="stretch",
-    )
+    with st.expander(c["transactions_header"], icon=":material/receipt_long:"):
+        transactions = data.load_account_transactions(row["account_key"])
+        transactions["direction"] = transactions["direction"].map(fmt.DIRECTION_LABELS[lang])
+        st.caption(c["transactions_caption"].format(n=fmt.fmt_int(len(transactions), lang)))
+        st.dataframe(
+            transactions.rename(columns=c["transaction_cols"]),
+            hide_index=True,
+            width="stretch",
+        )
 
 
 def _flag_metrics(c: dict, lang: str, account_key: str) -> None:
@@ -118,11 +126,14 @@ def _flag_metrics(c: dict, lang: str, account_key: str) -> None:
         help=c["flag_period_help"].format(first=summary["first_date"], last=summary["last_date"]),
         border=True,
     )
-    
 
 
 def _network(c: dict, lang: str, row: pd.Series) -> None:
-    """Draw the money flows around the account as a network picture."""
+    """Draw the money flows around the account as a network picture.
+
+    The expander is created only when there are flows to show, so an
+    account without a network gets no empty section.
+    """
     edges = data.load_account_network(row["account_key"])
     if edges.empty:
         return
@@ -135,11 +146,11 @@ def _network(c: dict, lang: str, row: pd.Series) -> None:
         format_number=lambda value: fmt.fmt_int(value, lang),
     )
 
-    st.subheader(f":material/hub: {c['network_header']}", anchor=False)
-    st.markdown(c["network_intro"])
-    with st.container(border=True, key="card_network"):
-        # Natural size: stretching a tall graph to full width makes it huge.
-        st.graphviz_chart(dot, width="content")
-    st.markdown(c["network_legend"])
-    if any(hidden.values()):
-        st.caption(c["network_hidden"])
+    with st.expander(c["network_header"], icon=":material/hub:"):
+        st.markdown(c["network_intro"])
+        with st.container(border=True, key="card_network"):
+            # Natural size: stretching a tall graph to full width makes it huge.
+            st.graphviz_chart(dot, width="content")
+        st.markdown(c["network_legend"])
+        if any(hidden.values()):
+            st.caption(c["network_hidden"])

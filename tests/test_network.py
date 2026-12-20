@@ -71,4 +71,21 @@ def test_select_edges_breaks_ties_by_amount_and_then_node_number():
     shown, hidden = network.select_edges(data, max_per_side=2)
     assert shown["dst_id"].tolist() == [11, 10]  # largest amount first, then lowest node number
     assert hidden["out"]["accounts"] == 2
+
+
+def test_network_dot_orders_each_side_by_transactions_with_the_summary_last():
+    rows = [
+        (1, "****0001", "Bank A", True, 10 + i, f"****{1000 + i}", "Bank E", False, count, 0.0, True)
+        for i, count in enumerate([1, 20, 3, 14])
+    ] + [
+        (20 + i, f"****{2000 + i}", "Bank F", False, 1, "****0001", "Bank A", True, count, 0.0, False)
+        for i, count in enumerate([2, 9, 5])
+    ]
+    data = pd.DataFrame(rows, columns=COLUMNS)
+    shown, hidden = network.select_edges(data, max_per_side=3)
+    dot = network.network_dot(shown, "ACC-000CA1B2C3D4", hidden)
+    # Receivers: 20, 14, 3 shown in that order, 1 folded into the summary box.
+    assert "{ rank=same; n11 -> n13 -> n12 -> more_out [style=invis]; }" in dot
+    # Senders: 9, 5, 2, all shown, so no summary box.
+    assert "{ rank=same; n21 -> n22 -> n20 [style=invis]; }" in dot
     

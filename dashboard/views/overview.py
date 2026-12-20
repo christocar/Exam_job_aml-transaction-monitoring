@@ -1,4 +1,9 @@
-"""Overview view: what the rules look for and how well they perform."""
+"""Overview view: what the rules look for and how well they perform.
+
+The title and lead text stay visible. Each section below them sits in an
+expander, so the page opens compact and the user unfolds the parts they
+want to read.
+"""
 
 import pandas as pd
 import streamlit as st
@@ -19,53 +24,57 @@ def render(
     Per-rule figures (flagged accounts, hit rate, known cases found) are shown
     once, in the threshold slider, which starts at today's thresholds.
     """
+    st.header(c["overview_header"], anchor=False)
+    st.markdown(c["overview_lead"])
+
     with st.expander(c["levels_expander"]):
         st.markdown(c["levels_text"])
 
-    st.subheader(c["looking_for"])
-    for index, (column, explanation) in enumerate(zip(st.columns(3), fmt.RULE_EXPLANATIONS[lang])):
-        with column, st.container(border=True, key=f"card_rule_{index}"):
-            st.markdown(f"#### {explanation['label']}")
-            st.markdown(explanation["meaning"])
-            st.code(explanation["example"], language=None)
-            st.markdown(f"**{c['why_suspicious']}** {explanation['why']}")
+    with st.expander(c["looking_for"], icon=":material/search:"):
+        for index, (column, explanation) in enumerate(zip(st.columns(3), fmt.RULE_EXPLANATIONS[lang])):
+            with column, st.container(border=True, key=f"card_rule_{index}"):
+                st.markdown(f"#### {explanation['label']}")
+                st.markdown(explanation["meaning"])
+                st.code(explanation["example"], language=None)
+                st.markdown(f"**{c['why_suspicious']}** {explanation['why']}")
 
-    st.subheader(c["status_header"])
-    counts = risk["risk_level"].value_counts()
-    labels = [c["metric_flagged"], c["metric_high"], c["metric_medium"], c["metric_low"], c["metric_hub"]]
-    values = [
-        len(risk),
-        counts.get("High", 0),
-        counts.get("Medium", 0),
-        counts.get("Low", 0),
-        counts.get("Hub", 0),
-    ]
-    for column, label, value in zip(st.columns(5), labels, values):
-        column.metric(label, fmt.fmt_int(int(value), lang), border=True)
+    with st.expander(c["status_header"], icon=":material/monitoring:"):
+        counts = risk["risk_level"].value_counts()
+        labels = [c["metric_flagged"], c["metric_high"], c["metric_medium"], c["metric_low"], c["metric_hub"]]
+        values = [
+            len(risk),
+            counts.get("High", 0),
+            counts.get("Medium", 0),
+            counts.get("Low", 0),
+            counts.get("Hub", 0),
+        ]
+        for column, label, value in zip(st.columns(5), labels, values):
+            column.metric(label, fmt.fmt_int(int(value), lang), border=True)
 
-    st.subheader(c["combo_header"])
-    st.caption(c["combo_caption"])
-    levels = fmt.RISK_LEVEL_LABELS[lang]
-    combo_values = [
-        combinations["rule_combination"].map(lambda value: fmt.combination_label(value, lang)),
-        combinations["flagged_accounts"].map(lambda v: fmt.fmt_int(v, lang)),
-        combinations["precision"].map(lambda v: fmt.fmt_per_hundred(v, lang)),
-        combinations["lift"].map(lambda v: fmt.fmt_times(v, lang)),
-        combinations["risk_level"].map(levels),
-    ]
-    combo_display = pd.DataFrame(dict(zip(c["combo_cols"], combo_values)))
-    st.dataframe(combo_display, hide_index=True, width="stretch")
+    with st.expander(c["combo_header"], icon=":material/join_inner:"):
+        st.caption(c["combo_caption"])
+        levels = fmt.RISK_LEVEL_LABELS[lang]
+        combo_values = [
+            combinations["rule_combination"].map(lambda value: fmt.combination_label(value, lang)),
+            combinations["flagged_accounts"].map(lambda v: fmt.fmt_int(v, lang)),
+            combinations["precision"].map(lambda v: fmt.fmt_per_hundred(v, lang)),
+            combinations["lift"].map(lambda v: fmt.fmt_times(v, lang)),
+            combinations["risk_level"].map(levels),
+        ]
+        combo_display = pd.DataFrame(dict(zip(c["combo_cols"], combo_values)))
+        st.dataframe(combo_display, hide_index=True, width="stretch")
 
-    _threshold_slider(c, lang, sensitivity)
+    with st.expander(c["slider_header"], icon=":material/tune:"):
+        _threshold_slider(c, lang, sensitivity)
 
 
 def _threshold_slider(c: dict, lang: str, sensitivity: pd.DataFrame) -> None:
     """Interactive what-if: how a rule's threshold changes workload and hits.
 
     Reads rule_threshold_sensitivity, which is precomputed in dbt, so moving
-    the slider needs no new BigQuery query.
+    the slider needs no new BigQuery query. Drawn inside the section's
+    expander, so it has no heading of its own.
     """
-    st.subheader(f":material/tune: {c['slider_header']}", anchor=False, divider="gray")
     st.markdown(c["slider_intro"])
 
     rule_names = [rule["rule_name"] for rule in fmt.RULES.values()]
@@ -149,3 +158,4 @@ def _threshold_slider(c: dict, lang: str, sensitivity: pd.DataFrame) -> None:
     )
     st.line_chart(chart, color=[ui.DATA_GREY, ui.GREEN])
     st.caption(c["slider_chart_caption"])
+    
